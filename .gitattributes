@@ -1,0 +1,12 @@
+# 行尾规范化
+#
+# 发版交付包里的脚本（install.sh / install-systemd.sh）会被目标机直接执行：
+# CRLF 会让 dash 报 "Illegal option"、让 shebang 变成 `#!/bin/sh\r` 而 "not found"。
+# Windows 开发机默认 core.autocrlf=true，检出时会把它们变成 CRLF——这里强制
+# 以 LF 检出，让打包脚本不必依赖「事后 strip_crlf」也不会发出坏包。
+*.sh text eol=lf
+# systemd 单元模板随包分发并被单元安装器渲染：CRLF 会让 systemd 解析单元失败。
+*.service text eol=lf
+# rpc-manifest.json 由 proto 生成、测试按字节比较；Windows 检出若转成 CRLF，
+# Linux/CI 的 conformance 测试会误报“与 proto 不一致”。固定 LF。
+sdk/spec/rpc-manifest.json text eol=lf

@@ -1,0 +1,41 @@
+# 玄同 pty_worker（终端节点） systemd 单元模板。
+#
+# 本文件是**模板**：`@…@` 占位符由单元安装器（install-systemd.sh）在安装时渲染成
+# 目标机上的 /etc/systemd/system/xuantong-<节点名>.service。渲染后目标机上只有
+# 一份单元，不存在「基础单元 + 覆盖片段」两份真相。
+#
+# 占位符：
+#   @DESC@       节点描述（渲染成 Description= 的后半段）
+#   @WORKDIR@    节点运行目录（= WorkingDirectory=，相对路径的解析基准）
+#   @EXECSTART@  启动命令，值形如「<bin> -c <config>」
+#   @LOG@        日志目标，值形如「append:<dir>/logs/<name>.log」
+#   @USER@       整行占位符：值形如「User=xt」；为空则整行不渲染（默认 root）
+#   @GROUP@      整行占位符：值形如「Group=xt」；为空则整行不渲染
+#   @ENV@        整行占位符：值形如「Environment="GOROOT=…"」；为空则整行不渲染
+#
+# 本节点首启自建 config.json 与 key.txt，不需要离线引导——引导会把 16 位接入
+# 密钥打进 stdout，经单元落进日志文件即等于泄露。因此本单元没有 ExecStartPre=。
+[Unit]
+Description=Xuantong @DESC@
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@WORKDIR@
+ExecStart=@EXECSTART@
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+LimitNOFILE=65535
+# 配置、库、接入密钥、初始口令都是私密文件，新建文件继承同一权限。
+UMask=0077
+StandardOutput=@LOG@
+StandardError=@LOG@
+@USER@
+@GROUP@
+@ENV@
+
+[Install]
+WantedBy=multi-user.target

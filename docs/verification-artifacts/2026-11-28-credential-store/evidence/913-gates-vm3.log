@@ -1,0 +1,155 @@
+===== go test ./... (run3) =====
+?   	xuantong/cmd/fileworker	[no test files]
+?   	xuantong/cmd/http_bind_worker	[no test files]
+?   	xuantong/cmd/master	[no test files]
+?   	xuantong/cmd/nc_worker	[no test files]
+?   	xuantong/cmd/proxy_worker	[no test files]
+?   	xuantong/cmd/pty_worker	[no test files]
+ok  	xuantong/internal/fileworker	(cached)
+ok  	xuantong/internal/fileworker/api	(cached)
+ok  	xuantong/internal/fileworker/beaconapi	(cached)
+ok  	xuantong/internal/fileworker/credential	(cached)
+ok  	xuantong/internal/fileworker/curlapi	(cached)
+ok  	xuantong/internal/fileworker/localcfg	(cached)
+ok  	xuantong/internal/fileworker/meta	(cached)
+ok  	xuantong/internal/fileworker/rpcserver	(cached)
+ok  	xuantong/internal/fileworker/storage	(cached)
+?   	xuantong/internal/fileworker/storage/local	[no test files]
+ok  	xuantong/internal/fileworker/tempgc	(cached)
+ok  	xuantong/internal/fileworker/transfer	(cached)
+ok  	xuantong/internal/httpworker	(cached)
+ok  	xuantong/internal/httpworker/builder	(cached)
+ok  	xuantong/internal/httpworker/hostmgr	(cached)
+ok  	xuantong/internal/httpworker/httplisten	(cached)
+ok  	xuantong/internal/httpworker/lateral	(cached)
+ok  	xuantong/internal/httpworker/localcfg	(cached)
+ok  	xuantong/internal/httpworker/profilekey	(cached)
+ok  	xuantong/internal/httpworker/rpcserver	(cached)
+?   	xuantong/internal/httpworker/transport	[no test files]
+ok  	xuantong/internal/master	(cached)
+ok  	xuantong/internal/master/api	(cached)
+ok  	xuantong/internal/master/deploy	(cached)
+?   	xuantong/internal/master/live	[no test files]
+ok  	xuantong/internal/master/mcp	(cached)
+ok  	xuantong/internal/master/registry	(cached)
+ok  	xuantong/internal/master/termrelay	(cached)
+ok  	xuantong/internal/master/webui	(cached)
+?   	xuantong/internal/ncworker	[no test files]
+ok  	xuantong/internal/ncworker/hub	(cached)
+ok  	xuantong/internal/ncworker/localcfg	(cached)
+ok  	xuantong/internal/ncworker/rpcserver	(cached)
+?   	xuantong/internal/proxyworker	[no test files]
+ok  	xuantong/internal/proxyworker/forward	(cached)
+ok  	xuantong/internal/proxyworker/localcfg	(cached)
+?   	xuantong/internal/proxyworker/rpcserver	[no test files]
+?   	xuantong/internal/ptyworker	[no test files]
+ok  	xuantong/internal/ptyworker/localcfg	(cached)
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 数据读取错误: read tcp 127.0.0.1:39873->127.0.0.1:32948: use of closed network connection
+--- FAIL: TestCipherV3CapabilityFrameEnablesAuthenticatedFormat (0.00s)
+    cipher_test.go:177: 能力声明后回帧应是认证加密格式：b03ac8cf03d00d0d3c23
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 终端会话凭证已被使用或已失效，拒绝连接： 6ce2ec3e-b825-414e-a2f1-30739befec08
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:07 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:13:07 终端会话不存在、已过期或凭证无效
+2026/11/28 09:13:08 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+FAIL
+FAIL	xuantong/internal/ptyworker/pty	0.586s
+ok  	xuantong/internal/ptyworker/rpcserver	(cached)
+?   	xuantong/internal/testutil	[no test files]
+ok  	xuantong/pkg/auth	(cached)
+ok  	xuantong/pkg/beacondp	(cached)
+ok  	xuantong/pkg/beaconprofile	(cached)
+ok  	xuantong/pkg/config	(cached)
+ok  	xuantong/pkg/controlgin	(cached)
+ok  	xuantong/pkg/crypto	(cached)
+ok  	xuantong/pkg/httplimit	(cached)
+ok  	xuantong/pkg/model	(cached)
+?   	xuantong/pkg/perm	[no test files]
+ok  	xuantong/pkg/processlist	(cached)
+ok  	xuantong/pkg/taskredact	(cached)
+FAIL
+GO_TEST_ALL_EXIT=1
+===== go test (all packages except known-flaky internal/ptyworker/pty) =====
+?   	xuantong/cmd/fileworker	[no test files]
+?   	xuantong/cmd/http_bind_worker	[no test files]
+?   	xuantong/cmd/master	[no test files]
+?   	xuantong/cmd/nc_worker	[no test files]
+?   	xuantong/cmd/proxy_worker	[no test files]
+?   	xuantong/cmd/pty_worker	[no test files]
+ok  	xuantong/internal/fileworker	(cached)
+ok  	xuantong/internal/fileworker/api	(cached)
+ok  	xuantong/internal/fileworker/beaconapi	(cached)
+ok  	xuantong/internal/fileworker/credential	(cached)
+ok  	xuantong/internal/fileworker/curlapi	(cached)
+ok  	xuantong/internal/fileworker/localcfg	(cached)
+ok  	xuantong/internal/fileworker/meta	(cached)
+ok  	xuantong/internal/fileworker/rpcserver	(cached)
+ok  	xuantong/internal/fileworker/storage	(cached)
+?   	xuantong/internal/fileworker/storage/local	[no test files]
+ok  	xuantong/internal/fileworker/tempgc	(cached)
+ok  	xuantong/internal/fileworker/transfer	(cached)
+ok  	xuantong/internal/httpworker	(cached)
+ok  	xuantong/internal/httpworker/builder	(cached)
+ok  	xuantong/internal/httpworker/hostmgr	(cached)
+ok  	xuantong/internal/httpworker/httplisten	(cached)
+ok  	xuantong/internal/httpworker/lateral	(cached)
+ok  	xuantong/internal/httpworker/localcfg	(cached)
+ok  	xuantong/internal/httpworker/profilekey	(cached)
+ok  	xuantong/internal/httpworker/rpcserver	(cached)
+?   	xuantong/internal/httpworker/transport	[no test files]
+ok  	xuantong/internal/master	(cached)
+ok  	xuantong/internal/master/api	(cached)
+ok  	xuantong/internal/master/deploy	(cached)
+?   	xuantong/internal/master/live	[no test files]
+ok  	xuantong/internal/master/mcp	(cached)
+ok  	xuantong/internal/master/registry	(cached)
+ok  	xuantong/internal/master/termrelay	(cached)
+ok  	xuantong/internal/master/webui	(cached)
+?   	xuantong/internal/ncworker	[no test files]
+ok  	xuantong/internal/ncworker/hub	(cached)
+ok  	xuantong/internal/ncworker/localcfg	(cached)
+ok  	xuantong/internal/ncworker/rpcserver	(cached)
+?   	xuantong/internal/proxyworker	[no test files]
+ok  	xuantong/internal/proxyworker/forward	(cached)
+ok  	xuantong/internal/proxyworker/localcfg	(cached)
+?   	xuantong/internal/proxyworker/rpcserver	[no test files]
+?   	xuantong/internal/ptyworker	[no test files]
+ok  	xuantong/internal/ptyworker/localcfg	(cached)
+ok  	xuantong/internal/ptyworker/rpcserver	(cached)
+?   	xuantong/internal/testutil	[no test files]
+ok  	xuantong/pkg/auth	(cached)
+ok  	xuantong/pkg/beacondp	(cached)
+ok  	xuantong/pkg/beaconprofile	(cached)
+ok  	xuantong/pkg/config	(cached)
+ok  	xuantong/pkg/controlgin	(cached)
+ok  	xuantong/pkg/crypto	(cached)
+ok  	xuantong/pkg/httplimit	(cached)
+ok  	xuantong/pkg/model	(cached)
+?   	xuantong/pkg/perm	[no test files]
+ok  	xuantong/pkg/processlist	(cached)
+ok  	xuantong/pkg/taskredact	(cached)
+GO_TEST_EXCEPT_PTY_EXIT=0
+FAIL
+FAIL	xuantong/internal/ptyworker/pty	0.586s
+FAIL
+===== pty flake characterization (10 runs) =====
+pty_runs_pass=7 pty_runs_fail=3
+DONE

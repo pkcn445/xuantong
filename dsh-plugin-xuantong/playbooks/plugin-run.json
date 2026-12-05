@@ -1,0 +1,61 @@
+{
+  "id": "plugin-run",
+  "name": "插件加载与执行",
+  "category": "access",
+  "risk": "normal",
+  "targets": "host",
+  "description": "把文件节点上已登记的插件加载到在线主机执行（BOF/PE/ELF），轮询任务结果并核对运行中插件。",
+  "when_to_use": "需要执行 BOF/PE/ELF 插件（信息收集、凭据、提权辅助等）时；插件需先登记到文件节点。",
+  "requires": ["plugin.load"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "受控主机标识" },
+    "plugin_id": { "type": "string", "required": true, "description": "插件元数据 id（plugin.list 返回）" },
+    "file_node": { "type": "string", "required": true, "description": "文件管理节点名（插件取件来源）" },
+    "arguments": { "type": "string", "required": false, "description": "非 BOF 插件的参数字符串（BOF 参数请到面板/原始工具传对象）" }
+  },
+  "steps": [
+    {
+      "id": "plugins",
+      "title": "可用插件清单",
+      "type": "tool",
+      "tool": "plugin.list",
+      "args": { "file_node": "$file_node" },
+      "timeout_seconds": 60,
+      "on_error": "continue"
+    },
+    {
+      "id": "load",
+      "title": "加载插件（0xA8）",
+      "type": "tool",
+      "tool": "plugin.load",
+      "args": {
+        "host_id": "$host_id",
+        "plugin_id": "$plugin_id",
+        "file_node": "$file_node",
+        "arguments": "$arguments"
+      },
+      "timeout_seconds": 120
+    },
+    {
+      "id": "wait",
+      "title": "等待插件结果",
+      "type": "poll",
+      "tool": "host.task.get",
+      "args": { "host_id": "$host_id", "task_id": "$steps.load.task_id" },
+      "until_field": { "path": "result" },
+      "timeout_seconds": 300,
+      "interval_seconds": 4,
+      "on_error": "continue"
+    },
+    {
+      "id": "running",
+      "title": "运行中插件",
+      "type": "tool",
+      "tool": "host.plugin.list",
+      "args": { "host_id": "$host_id" },
+      "timeout_seconds": 60,
+      "on_error": "continue"
+    }
+  ],
+  "report_hint": "记录插件 id/类型、执行平台、输出结果摘要、运行中插件列表；失败时说明是平台（架构/平台不符）还是目标侧原因。"
+}

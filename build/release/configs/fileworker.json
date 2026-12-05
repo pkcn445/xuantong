@@ -1,0 +1,26 @@
+{
+  "_comment": "fileworker（文件管理节点）初始配置。安装脚本把它落盘为 config.json 后调用 --init 补齐缺失字段；keys 与 routes/curl_route 留空由目标机自己生成。public_addr_api / public_addr_beacon 留空时安装脚本按目标机默认路由地址 + 各自监听端口自动推导。storage.local.root 是六个桶的对象存储根（相对工作目录）。",
+  "name": "xuantong-file",
+  "listen_api": ":27002",
+  "public_addr_api": "",
+  "listen_beacon": ":27003",
+  "public_addr_beacon": "",
+  "rpc_listen": ":7920",
+  "rpc_addr": "",
+  "db": "fileworker.db",
+  "cert_dir": "./certs",
+  "transfer_ttl_seconds": 600,
+  "temp_gc_seconds": 7200,
+  "credential_limit": 100,
+  "curl_key_ttl_seconds": 600,
+  "curl_max_bytes": 67108864,
+  "storage": {
+    "driver": "local",
+    "local": {
+      "root": "./data"
+    }
+  },
+  "keys": {
+    "access_key": ""
+  }
+}

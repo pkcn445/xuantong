@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package vb;
+
+option go_package = "xuantong/sdk/proto;pb";
+
+// 通用返回
+message Ack {
+  bool ok = 1;
+  string message = 2;
+  // task_id 是本次下发任务的稳定标识（任务日志的 UUID）。
+  // 非任务类响应为空；旧 worker 不填该字段，调用方按任务日志降级查询。
+  string task_id = 3;
+}
+
+message Empty {}
+
+// WorkerKind 是 worker 的类别分类，决定其实现哪一套 RPC 规范：
+//   WORKER_LISTENER → ListenerWorkerService（监听器节点；协议中立，内置实现走 HTTP）
+//   WORKER_FILE     → FileWorkerService（文件管理）
+//   WORKER_PTY      → PtyWorkerService（终端节点，承载超级终端会话）
+//   WORKER_NC       → NcWorkerService（nc 监听器节点，接管裸 TCP 反弹 shell）
+//   WORKER_PROXY    → ProxyWorkerService（端口转发代理节点）
+//
+// 枚举值只在线路上传递，台账里存的是字符串标识（listener / file / pty / nc / proxy）。
+// WORKER_WS（=3）随 websocket_bind_worker 骨架删除，字段号保留不再复用。
+enum WorkerKind {
+  WORKER_UNSPECIFIED = 0;
+  WORKER_LISTENER = 1; // 原 WORKER_HTTP；数值不变，仅类别更名
+  WORKER_FILE = 2;
+  reserved 3;
+  WORKER_PTY = 4;
+  WORKER_NC = 5;
+  WORKER_PROXY = 6;
+}
+
+// TransferDirection 是一次性直传授权的方向：
+//   TRANSFER_PULL 被控端从文件 worker 拉取文件（temp 桶，取走即删）
+//   TRANSFER_PUSH 被控端向文件 worker 推送文件（落 sync 桶）
+enum TransferDirection {
+  TRANSFER_UNSPECIFIED = 0;
+  TRANSFER_PULL = 1;
+  TRANSFER_PUSH = 2;
+}
+
+// WorkerStatus 是各类 worker 通用的状态快照（master 探活 / 添加节点时发现信息）。
+message WorkerStatus {
+  string name = 1;
+  string kind = 2; // http / file / pty / nc / proxy
+  string spec = 3; // 规范标识
+  string version = 4;
+  int64 host_count = 5;
+  int64 task_count = 6;
+  int64 uptime_seconds = 7;
+  string detail_json = 8; // 类型相关附加状态（如存储用量），透传给前端
+  string meta_json = 9;   // 类型相关公开端点信息（JSON 文本，master 添加节点时读取）：
+                          //   listener {"public_addr": "...", "protocol": "http/v1",
+                          //             "features": [...], "extra": {...}}
+                          //   pty  {"public_addr": "...", "route_path": "/前缀/标识"}
+                          //   nc   {"public_addr": "...", "route_path": "/前缀/标识",
+                          //         "shell_ports": [4444, 5555]}
+                          //   proxy {"public_addr": "...", "route_path": "/前缀/标识",
+                          //          "forward_bind": "0.0.0.0", "forward_public_host": "1.2.3.4",
+                          //          "port_min": 30000, "port_max": 30099}
+                          //   file {"api_addr": "...", "public_addr_api": "...",
+                          //         "public_addr_beacon": "...", "routes": [7 条]}
+  string capability_json = 10; // 节点自述的 AI 可读能力清单（xt-caps/v1，JSON 文本）：
+                               //   {"schema": "xt-caps/v1",
+                               //    "worker": {"kind": "listener", "spec": "http/v1"},
+                               //    "operations": [{"id": "host.cmd", "title": "...",
+                               //                    "description": "...", "category": "...",
+                               //                    "risk": "safe|normal|dangerous",
+                               //                    "params": {"type": "object", ...}}]}
+                               // 旧 worker 为空，master 回落该类型的内置缺省清单；
+                               // 清单不参与调度决策，MUST NOT 含任何密钥材料。
+}

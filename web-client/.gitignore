@@ -1,0 +1,22 @@
+.DS_Store
+node_modules/
+dist/
+# 本地组件预览截图（无头浏览器对照图，不入库）
+.preview/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+tests/**/coverage/
+coverage/
+test-results/
+playwright-report/
+.tmp/
+
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln

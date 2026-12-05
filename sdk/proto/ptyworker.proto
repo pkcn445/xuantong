@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package vb;
+
+option go_package = "xuantong/sdk/proto;pb";
+
+import "common.proto";
+
+// PtyWorkerService 是「终端节点规范」，由 pty_worker 实现，master 调用。
+//
+// 职责边界：终端节点只做会话中继——浏览器与被控端各自直连本节点的终端 WebSocket
+// 端点，本节点把两条连接按会话标识对接成双向管道。字节流不经 master。
+//
+// 凭证模型：CreateSession 时按会话铸发两条独立凭证（后门侧 16 位密钥、操作员侧 token），
+// 各自单次使用、短 TTL、先到先配对。节点自身的接入密钥（access_key）只供 master 调用，
+// 绝不出现于任何下发给被控端的内容中。
+service PtyWorkerService {
+  rpc GetStatus(Empty) returns (WorkerStatus);              // 节点探活 / 状态透传
+  rpc CreateSession(CreateSessionReq) returns (CreateSessionRsp); // 铸发会话与双端凭证
+  rpc CloseSession(SessionIdReq) returns (Ack);             // 主动结束会话（编排失败回收）
+}
+
+// CreateSessionReq 请求建立终端会话。
+// 身份由 master 背书（username/role 随请求携带），worker 不回头校验 master 会话。
+message CreateSessionReq {
+  string host_id = 1;      // 目标主机 ID（审计与日志用）
+  string username = 2;     // 申请操作员（审计绑定）
+  string role = 3;         // admin / operator
+  int64 ttl_seconds = 4;   // 0 取 worker 默认（会话 TTL）
+  // 字段 5 曾是 data_key_mode（会话密钥模式 / 存量共享密钥模式），
+  // 随部署级通讯密钥取消而退役，保留号不用。
+  //
+  // 后门侧密钥恒为 pty_worker 按会话铸发的 32 位十六进制字符。
+}
+
+// CreateSessionRsp 是会话建立结果。
+// ws_addr 为终端端点的对外 WebSocket 地址（不含查询串），浏览器与被控端各自拼查询参数。
+message CreateSessionRsp {
+  bool ok = 1;
+  string message = 2;
+  string session_id = 3;     // 会话标识（浏览器与被控端配对用）
+  string ws_addr = 4;        // 终端端点对外地址，如 ws://1.2.3.4:27004/pty/uuid
+  string beacon_key = 5;     // 后门侧 16 位会话密钥（写入 0xB3 任务内容）
+  string operator_token = 6; // 操作员侧凭证（交给浏览器）
+  int64 expires = 7;         // 会话过期时间（Unix 秒）
+}
+
+// SessionIdReq 是按会话标识结束的请求。
+message SessionIdReq {
+  string session_id = 1;
+}

@@ -1,0 +1,18 @@
+{
+  "_comment": "master（服务中心）初始配置模板：两个密钥按约定留空，首次启动（systemd 单元的 ExecStartPre= 或手工执行 xuantong-master --init -c config.json）会用密码学随机源补齐为 16 位并写成 0600，逐部署不同；直接以本文件启动 master（不经 --init）会被拒绝。控制台前端资源已内嵌进 master 二进制，无需（也不再认）static_dir。按需修改 listen / console_path / db / ssl 后再启动；ssl.enabled 为 true 时控制台走 https，浏览器直连的终端与文件数据面会按混合内容被拦截（详见部署文档）。",
+  "master": {
+    "listen": ":8080",
+    "console_path": "app",
+    "db": "master.db",
+    "baidu_yun": ""
+  },
+  "keys": {
+    "session_key": "",
+    "secure_key": ""
+  },
+  "ssl": {
+    "enabled": false,
+    "cert_dir": "./console-certs",
+    "public_host": ""
+  }
+}

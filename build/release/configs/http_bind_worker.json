@@ -1,0 +1,31 @@
+{
+  "_comment": "http_bind_worker（监听器节点）初始配置。安装脚本把它落盘为 config.json 后调用 --init 补齐缺失字段；keys 留空由目标机自己生成，routes 留空由目标机随机生成（同一份包装到多台机器互不相同）。public_addr 留空时安装脚本按目标机默认路由地址 + listen 端口自动推导，也可在这里手填 <公网IP>:<端口>。profile 段（流量塑形）缺省即可用，需要定制时见 docs/rpc-spec.md §7.3。",
+  "name": "xuantong-http",
+  "protocol": "http",
+  "listen": ":27001",
+  "public_addr": "",
+  "rpc_listen": ":7910",
+  "rpc_addr": "",
+  "db": "http_bind_worker.db",
+  "cert_dir": "./certs",
+  "baidu_yun": "",
+  "keys": {
+    "access_key": "",
+    "payload_secret": ""
+  },
+  "builder": {
+    "go": "go",
+    "garble": "garble",
+    "upx": "upx",
+    "mangle": "Mangle",
+    "beacons_dir": "./beacons",
+    "mingw_gcc": "x86_64-w64-mingw32-gcc",
+    "mingw_strip": "x86_64-w64-mingw32-strip",
+    "go_legacy": "",
+    "legacy_windows": false
+  },
+  "limits": {
+    "max_sessions": 4096,
+    "max_hosts": 20000
+  }
+}

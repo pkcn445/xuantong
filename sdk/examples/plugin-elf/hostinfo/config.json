@@ -1,0 +1,10 @@
+{
+  "pluginname": "hostinfo",
+  "filetype": "elf",
+  "category": "other",
+  "executor": "",
+  "version": "1.0",
+  "author": "operator",
+  "descript": "采集主机名、内核版本、架构与当前用户，用于验证 ELF 插件加载链路",
+  "arch": "amd64"
+}

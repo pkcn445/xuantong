@@ -1,0 +1,133 @@
+{
+  "id": "host-triage",
+  "name": "主机基础画像",
+  "category": "recon",
+  "risk": "safe",
+  "targets": "host",
+  "description": "采集主机系统、账户、网络、会话、进程、服务、防护软件、端口与补丁信息，为后续提权/横移/凭据场景打底。",
+  "when_to_use": "刚拿到入口、需要快速判断主机价值与防护水平时；Windows 与 Linux 自动选择命令。",
+  "requires": ["host.cmd"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "受控主机标识（32 位 hex）" },
+    "extra_cmd": {
+      "type": "string",
+      "required": false,
+      "description": "附加 shell 命令（可选，会在主机上额外执行一次并汇总）"
+    }
+  },
+  "steps": [
+    {
+      "id": "os",
+      "title": "系统与版本",
+      "type": "cmd",
+      "timeout_seconds": 180,
+      "command": {
+        "windows": "wmic os get Caption,Version,BuildNumber,OSArchitecture,CSDVersion /format:list & wmic computersystem get Name,Domain,Manufacturer,Model /format:list",
+        "linux": "uname -a; echo ---; cat /etc/os-release 2>/dev/null | head -8; echo ---; uptime"
+      }
+    },
+    {
+      "id": "identity",
+      "title": "当前身份与权限",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "whoami & whoami /groups & whoami /priv",
+        "linux": "id; echo ---; whoami; echo ---; groups"
+      }
+    },
+    {
+      "id": "users",
+      "title": "本地账户",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "net user & net localgroup administrators",
+        "linux": "cat /etc/passwd 2>/dev/null | head -40; echo ---; getent group sudo 2>/dev/null; getent group wheel 2>/dev/null"
+      }
+    },
+    {
+      "id": "network",
+      "title": "网络配置与路由",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "ipconfig /all",
+        "linux": "ip a 2>/dev/null || ifconfig -a 2>/dev/null; echo ---; ip route 2>/dev/null || route -n 2>/dev/null"
+      }
+    },
+    {
+      "id": "sessions",
+      "title": "登录会话",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "query user 2>nul & net session 2>nul",
+        "linux": "who -a 2>/dev/null; echo ---; w 2>/dev/null"
+      }
+    },
+    {
+      "id": "processes",
+      "title": "进程列表",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "tasklist",
+        "linux": "ps aux --sort=-%cpu 2>/dev/null | head -25 || ps -ef 2>/dev/null | head -25"
+      }
+    },
+    {
+      "id": "services",
+      "title": "服务与自启动",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "sc query state= all | findstr /C:\"SERVICE_NAME\" | findstr /V /C:\"clr_optimization\"",
+        "linux": "systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -30; echo ---; ls /etc/systemd/system/multi-user.target.wants 2>/dev/null | head -20"
+      }
+    },
+    {
+      "id": "defense",
+      "title": "防护软件与审计",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "wmic /namespace:\\\\root\\\\SecurityCenter2 path AntiVirusProduct get displayName,productState 2>nul & sc query WinDefend 2>nul | findstr STATE & tasklist | findstr /i \"MsMpEng csagent cb.exe cylance Symantec SentinelOne\"",
+        "linux": "ps -ef 2>/dev/null | grep -Ei \"defender|edr|falcon|cylance|auditd|osquery|splunk|wazuh\" | grep -v grep"
+      }
+    },
+    {
+      "id": "ports",
+      "title": "监听端口",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "netstat -ano | findstr LISTENING",
+        "linux": "ss -lntp 2>/dev/null | head -40 || netstat -lntp 2>/dev/null | head -40"
+      }
+    },
+    {
+      "id": "patches",
+      "title": "补丁与内核",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "wmic qfe get HotFixID,InstalledOn 2>nul",
+        "linux": "cat /proc/version; echo ---; ls /etc/apt/sources.list.d 2>/dev/null | head; dpkg -l 2>/dev/null | grep -E \"^ii\\s+(kernel|linux-image)\" | head -5"
+      }
+    },
+    {
+      "id": "extra",
+      "title": "附加命令",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "if_param": "extra_cmd",
+      "command": {
+        "windows": "$extra_cmd",
+        "linux": "$extra_cmd"
+      },
+      "on_error": "continue"
+    }
+  ],
+  "report_hint": "按「主机遇险画像」整理：主机名/IP/OS/账户/权限/域、防护软件与审计、监听端口与可疑服务、最近补丁、登录会话；给出下一步建议（提权面/凭据/横移）。"
+}

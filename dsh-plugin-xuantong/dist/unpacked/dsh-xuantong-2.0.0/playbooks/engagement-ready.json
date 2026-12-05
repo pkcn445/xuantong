@@ -1,0 +1,62 @@
+{
+  "id": "engagement-ready",
+  "name": "行动准备核查",
+  "category": "recon",
+  "risk": "safe",
+  "targets": "none",
+  "description": "开跑前核对平台就绪度：节点类型、在线主机、后门编译能力与文件节点回传区，输出可执行场景与缺口。",
+  "when_to_use": "每次演练/测试开始前，或怀疑工具缺失、节点离线、编译能力不可用时。",
+  "requires": ["platform.dashboard", "platform.worker.list", "host.list"],
+  "params": {},
+  "steps": [
+    {
+      "id": "dashboard",
+      "title": "平台总览",
+      "type": "tool",
+      "tool": "platform.dashboard",
+      "args": {},
+      "timeout_seconds": 60
+    },
+    {
+      "id": "workers",
+      "title": "节点清单",
+      "type": "tool",
+      "tool": "platform.worker.list",
+      "args": {},
+      "timeout_seconds": 30
+    },
+    {
+      "id": "hosts",
+      "title": "受控主机（前 200 台）",
+      "type": "tool",
+      "tool": "host.list",
+      "args": { "page": 1, "page_size": 200 },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "builder",
+      "title": "后门编译能力",
+      "type": "tool",
+      "tool": "implant.menu",
+      "args": {},
+      "timeout_seconds": 30,
+      "on_error": "continue"
+    },
+    {
+      "id": "files",
+      "title": "文件节点回传区",
+      "type": "tool",
+      "tool": "file.sync.list",
+      "args": {},
+      "timeout_seconds": 30,
+      "on_error": "continue"
+    },
+    {
+      "id": "summary",
+      "title": "就绪结论",
+      "type": "note",
+      "note": "对照各步骤输出：节点类型是否齐全（listener/file/pty/nc/proxy）、在线主机数、编译能力是否可用、文件节点是否在线。缺失项决定哪些场景跑不了；下一步建议 full-chain 或 host-triage。"
+    }
+  ],
+  "report_hint": "输出就绪度结论表：节点类型清单、在线主机、编译能力、文件节点，以及可执行/不可执行的场景。"
+}

@@ -1,0 +1,51 @@
+== schema file_cred ==
+CREATE TABLE `file_cred` (`id` text,`username` text,`kind` text,`remark` text,`created_by` text,`created_at` integer,`last_used_at` integer,`use_count` integer,PRIMARY KEY (`id`));
+CREATE INDEX `idx_file_cred_username` ON `file_cred`(`username`);
+== columns ==
+0|id|TEXT|0||1
+1|username|TEXT|0||0
+2|kind|TEXT|0||0
+3|remark|TEXT|0||0
+4|created_by|TEXT|0||0
+5|created_at|INTEGER|0||0
+6|last_used_at|INTEGER|0||0
+7|use_count|INTEGER|0||0
+== rows ==
+id                                username                      kind    remark          created_by  use_count  last_used_at
+--------------------------------  ----------------------------  ------  --------------  ----------  ---------  ------------
+675b9c37b8cfd42c812379cce06bf9f1  192.168.124.47\Administrator  pw      lab ws2012 管理员  admin       2          1795856455  
+34b63c718c77aefd8e6ecb3b32aacf3c  lab-hash-user                 hash    lab NTLM 哈希     admin       1          1795854867  
+1151b9a28fd8e4550da6cf6baa89d5a6  lab-ssh-user                  sshkey  lab SSH 私钥      admin       1          1795854867  
+4dd551c47c61be71e53b98d472c71bf9  mcp-cred-user                 pw      MCP 审批录入        admin       1          1795856494  
+== any secret-like column in whole db schema ==
+NONE
+== data/cred listing ==
+total 24
+drwx------ 2 root root 4096 Nov 28 09:04 .
+drwx------ 9 root root 4096 Nov 28 08:24 ..
+-rw------- 1 root root  716 Nov 28 08:30 1151b9a28fd8e4550da6cf6baa89d5a6
+-rw------- 1 root root  186 Nov 28 08:30 34b63c718c77aefd8e6ecb3b32aacf3c
+-rw------- 1 root root   78 Nov 28 09:01 4dd551c47c61be71e53b98d472c71bf9
+-rw------- 1 root root   80 Nov 28 08:30 675b9c37b8cfd42c812379cce06bf9f1
+== object contents (first 80 bytes each) ==
+1151b9a28fd8e4550da6cf6baa89d5a6 size=716 mode=600
+d47c9035ba1ad15a504a93c5a8fb306c147c824ceb77424d6b2b641e11bbf94f4afc2a0f6eaddf68
+hex-only: YES
+contains PEM/plain: NO
+34b63c718c77aefd8e6ecb3b32aacf3c size=186 mode=600
+35d4b5f32789b6acba5b3a708f4f314c104f2724a1e7f14969128f5d51773e3cf2a05442c63a517f
+hex-only: YES
+contains PEM/plain: NO
+4dd551c47c61be71e53b98d472c71bf9 size=78 mode=600
+c68ea2793802328b55674edbb4fe8ca3aff9e3faf623f1d23ca3e3b0da518074eef973f74b64bd
+hex-only: YES
+contains PEM/plain: NO
+675b9c37b8cfd42c812379cce06bf9f1 size=80 mode=600
+e694063e76d14f42c7cfff9cea2e2cfb1ab8dd7dcd3510d857e127a103d8a0989ab7896fa7810385
+hex-only: YES
+contains PEM/plain: NO
+== cred_secret ==
+len 64 hex True
+== object perms on dir ==
+700 /opt/xtrel/deploy/fileworker/data/cred
+700 /opt/xtrel/deploy/fileworker/data

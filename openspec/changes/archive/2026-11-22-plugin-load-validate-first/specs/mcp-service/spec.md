@@ -1,0 +1,32 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: MCP 暴露插件、日志、用户与角色管理
+
+master MUST 提供插件工具 `plugin.list`、`plugin.info`、`plugin.load`；日志工具 `log.system.list`、`log.audit.list`、`log.audit.clear`；用户工具 `user.list`、`user.add`、`user.rename`、`user.role.set`、`user.password.reset`、`user.delete`、`user.loginlog`、`user.role.options`；角色工具 `role.list`、`role.add`、`role.perms.set`、`role.delete`、`role.perm.catalog`。`plugin.load` MUST 同时要求 `host:op` 与对应文件节点的能力声明，MUST 要求 `file_node` 参数指定插件取件来源节点，BOF 参数 MUST 经插件 manifest 打包，参数正文 MUST NOT 写入执行日志。`user.list` MUST NOT 返回口令密文；`user.add` 与 `user.password.reset` 的一次性口令 MUST 只在本次工具响应中出现。`user.delete`、`role.delete`、`log.audit.clear` 的风险档 MUST 为 `dangerous`。上述工具的权限点 MUST 分别与控制台的 `file:view|op|danger`、`log:view|danger`、`user:manage`、`role:manage` 路由一致。
+
+`plugin.load` 缺 `file_node` 时 MUST 返回可读错误且 MUST NOT 执行任何动作；工具请求 MUST 把该节点名放进加载请求体，由 master 按 plugin-load 能力完成校验、对象确认与凭据铸发。执行日志 MUST 记录插件标识与所选文件节点，MUST NOT 记录凭据、插件对象 key 或参数正文。
+
+#### Scenario: 用户列表不含口令密文
+
+- **WHEN** AI 调用 `user.list`
+- **THEN** 结果包含用户名、角色与 id，MUST NOT 包含 `password` 字段
+
+#### Scenario: 创建用户回显一次性口令
+
+- **WHEN** AI 调用 `user.add` 且未指定口令
+- **THEN** 响应携带随机生成的 `initial_password`
+- **AND** 执行日志与审批记录中不出现该口令
+
+#### Scenario: BOF 参数不落日志
+
+- **WHEN** AI 调用 `plugin.load` 并传入 BOF 参数对象与 `file_node`
+- **THEN** master 按 manifest 打包并下发 0xA8
+- **AND** 执行日志只记录主机标识、插件 id 与文件节点，不记录参数正文或 base64
+
+#### Scenario: 缺少文件节点参数
+
+- **WHEN** AI 调用 `plugin.load` 未提供 `file_node`
+- **THEN** master 返回可读错误
+- **AND** MUST NOT 下发任何加载任务，MUST NOT 铸发凭据

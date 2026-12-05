@@ -1,0 +1,38 @@
+{
+  "name": "@local/dsh-xuantong",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Xuantong C2 operations console for DSH: sessions, red-team playbooks, and an agent MCP bridge.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./playbooks/*.json": "./playbooks/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "result.js",
+    "lib/*.js",
+    "playbooks/*.json",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "pack": "node scripts/pack.mjs"
+  }
+}

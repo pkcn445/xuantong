@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tgz": {
+    "file": "dist\\local-dsh-xuantong-2.0.0.tgz",
+    "bytes": 108735,
+    "sha256": "221284eeae6ec2d62e72709453c14ab7aef8e3cb4c7c4fd3b8d01983658d580e"
+  },
+  "zip": {
+    "file": "dist\\dsh-xuantong-2.0.0.zip",
+    "bytes": 137261,
+    "sha256": "78ac374e97b43400cb22d09f0cffa1958efbb841931fab3503778817abf07645"
+  },
+  "playbooks": 13
+}

@@ -1,0 +1,42 @@
+{
+  "id": "proxy-tunnel",
+  "name": "代理与隧道",
+  "category": "lateral",
+  "risk": "normal",
+  "targets": "host",
+  "description": "为指定主机创建一条到固定目标的端口转发（经代理节点），并核对转发状态与监听地址。",
+  "when_to_use": "需要通过被控主机访问内网服务（RDP/SMB/Web/数据库）时；需要监听器节点在线。",
+  "requires": ["proxy.forward.create", "proxy.forward.list"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "提供转发出网的主机标识（必须在线）" },
+    "target": { "type": "string", "required": true, "description": "固定目标地址 host:port（从代理节点视角可达）" },
+    "listen_port": { "type": "integer", "required": true, "description": "代理节点监听端口（落在节点配置的端口区间内）" },
+    "remark": { "type": "string", "required": false, "description": "转发备注" },
+    "proxy_node": { "type": "string", "required": false, "description": "代理节点名（缺省取最早添加）" }
+  },
+  "steps": [
+    {
+      "id": "create",
+      "title": "创建端口转发",
+      "type": "tool",
+      "tool": "proxy.forward.create",
+      "args": {
+        "host_id": "$host_id",
+        "listen_port": "$listen_port",
+        "target": "$target",
+        "remark": "$remark",
+        "proxy_node": "$proxy_node"
+      },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "list",
+      "title": "核对转发状态",
+      "type": "tool",
+      "tool": "proxy.forward.list",
+      "args": { "proxy_node": "$proxy_node" },
+      "timeout_seconds": 30
+    }
+  ],
+  "report_hint": "汇报转发监听地址、目标、状态、连接数；提示外部客户端使用前需按平台规则领取客户端凭据。收尾时用 proxy.forward.close 关闭。"
+}

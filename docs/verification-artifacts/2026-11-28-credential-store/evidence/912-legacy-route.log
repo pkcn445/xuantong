@@ -1,0 +1,28 @@
+POST /api/v1/c2/lateral/cred/list -> HTTP 200 body=
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>拦截页面</title>
+		<style type="text/css">
+			body
+POST /api/v1/c2/lateral/cred/put -> HTTP 200 body=
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>拦截页面</title>
+		<style type="text/css">
+			body
+POST /api/v1/c2/lateral/cred/del -> HTTP 200 body=
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>拦截页面</title>
+		<style type="text/css">
+			body
+== new routes ==
+POST /api/v1/c2/cred/list -> HTTP 200 body={"code":400,"message":"请指定文件管理节点"}
+POST /api/v1/c2/cred/put -> HTTP 200 body={"code":400,"message":"请指定文件管理节点并填写用户名与凭据材料"}
+POST /api/v1/c2/cred/del -> HTTP 200 body={"code":400,"message":"请指定文件管理节点与凭据 id"}

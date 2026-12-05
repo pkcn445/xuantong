@@ -1,0 +1,15 @@
+== deliveries ==
+link_id                           worker          parent_host_id                    target          state      accepted_at  finished_at
+--------------------------------  --------------  --------------------------------  --------------  ---------  -----------  -----------
+786c3906ffa1db06f2e207b77a6b3075  xuantong-http2  231252a81a2806ec84904c5da56c3c80  192.168.124.47  succeeded  1795856463   1795856473 
+52af03a063e510943878382fc37406e6  xuantong-http   6617b8a3d55db2ae1eba657944c8c3d6  192.168.124.47  succeeded  1795854725   1795854735 
+6929e15e0002e4307075aa4a4f2dceb6  xuantong-http   6617b8a3d55db2ae1eba657944c8c3d6  192.168.124.47  succeeded  1795845722   1795845732 
+== file_cred ==
+id                                username                      kind    use_count  last_used_at
+--------------------------------  ----------------------------  ------  ---------  ------------
+675b9c37b8cfd42c812379cce06bf9f1  192.168.124.47\Administrator  pw      2          1795856455  
+34b63c718c77aefd8e6ecb3b32aacf3c  lab-hash-user                 hash    1          1795854867  
+1151b9a28fd8e4550da6cf6baa89d5a6  lab-ssh-user                  sshkey  1          1795854867  
+4dd551c47c61be71e53b98d472c71bf9  mcp-cred-user                 pw      1          1795856494  
+== listener2 links ==
+786c3906ffa1db06f2e207b77a6b3075 231252a81a2806ec84904c5da56c3c80 c44771970e1d748b66d018a5a98f0636 active \\192.168.124.47\pipe\xtcross18214

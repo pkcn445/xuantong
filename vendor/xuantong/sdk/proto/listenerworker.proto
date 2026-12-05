@@ -1,0 +1,460 @@
+syntax = "proto3";
+
+package vb;
+
+option go_package = "xuantong/sdk/proto;pb";
+
+import "common.proto";
+
+// ListenerWorkerService 是「监听器节点规范」，由监听器节点实现，master 调用。
+//
+// 语义：节点自治——主机注册表、任务队列、执行结果全在节点本地；
+// master 只在用户交互时经本规范中转命令、代取结果，平时不保持连接。
+// 任务内容（type + content 的格式契约）由 master 拼好，节点只负责排队，
+// 等后门取走（取任务热路径零 RPC）。
+//
+// # 协议中立
+//
+// 本规范只约定 master 与监听器之间可观测的接口：主机台账、指令下发、结果取回、
+// 节点状态。master MUST NOT 约束、依赖或推断监听器与后门之间的交互方式——
+// 传输协议、加密封装、上线握手、心跳机制一律由监听器实现者自行定义，
+// 本规范对此不作任何要求（内置实现走 HTTP 控制面，第三方可走 TCP / DNS 等任意通道）。
+//
+// 实时能力（超级终端 / PTY 会话）不属于本规范：终端通道由 pty_worker 承载，
+// 对监听器节点而言 0xB3 只是普通任务中转。
+service ListenerWorkerService {
+  // 状态与主机
+  rpc GetStatus(Empty) returns (WorkerStatus);        // 节点探活 / 状态透传（在线主机数、队列任务数、uptime）
+  rpc ListHosts(Empty) returns (HostList);            // 本节点全部上线主机（进入节点时调用）
+  // ListHostsPaged 按需分页列举主机（可选方法；旧节点回 UNIMPLEMENTED，master 降级为整表列举后本地分页）。
+  rpc ListHostsPaged(ListHostsReq) returns (ListHostsRsp);
+  rpc GetHostInfo(HostIdReq) returns (HostInfoMsg);   // 单主机详情（含进程/目录缓存）
+  rpc RemoveHost(HostIdReq) returns (Ack);
+  rpc SetHostRemark(SetHostRemarkReq) returns (Ack);
+
+  // 指令下发与结果（规范主体）
+  rpc SendCommand(SendCommandReq) returns (Ack);          // 命令中转：翻译成任务入本地队列
+  rpc GetTaskResults(TaskQueryReq) returns (TaskResultList); // 结果代理：用户查看时 master 拉取（可按任务标识精确过滤）
+  rpc ClearTaskResults(HostIdReq) returns (Ack);
+  rpc GetFileDir(HostDirReq) returns (HostDirRsp);         // 目录缓存读取（0xA4 结果）
+
+  // 标准生成参数菜单与通用载荷生成（additive；旧 worker 返回 UNIMPLEMENTED）。
+  rpc GetBuilderMenu(BuilderMenuReq) returns (BuilderMenuRsp);
+  rpc GeneratePayload(GeneratePayloadReq) returns (GeneratePayloadRsp);
+
+  // 运维
+  rpc ModConfig(ModConfigReq) returns (Ack); // 改回连公网地址（同步写入后续编译）
+
+  // ConsoleExec 执行节点控制台命令（可选方法；旧节点回 UNIMPLEMENTED，
+  // master 降级为业务提示「节点未升级或未实现控制台」，不写台账离线原因）。
+  // 命令集由监听器实现者自定义，help 是 SDK 固定保留命令；master 只搬运
+  // 「一行命令 → 文本输出」，不解释命令语义。
+  rpc ConsoleExec(ConsoleExecReq) returns (ConsoleExecRsp);
+
+  // 横向链路（可选方法；未实现回 UNIMPLEMENTED，master 不据此判定节点离线）。
+  //
+  // CreateLateralLink 由父级所属节点执行：校验父级/参数、接收 master 生成的
+  // link_id 并派生 per-link 密钥、编译叶子载荷、经 push_grants 推文件节点、
+  // 落 pending 链路，返回产物元数据与地址。请求 MUST 携带所选文件节点信息
+  // （fileworker/file_rpc_addr/file_meta_json，与 GeneratePayload 同构）。
+  rpc CreateLateralLink(CreateLateralLinkReq) returns (CreateLateralLinkRsp);
+  // RevokeLateralLink 关闭中继与链路会话并置 closed；purge=true 且已
+  // closed/expired 时删除记录；对 active/pending 拒绝 purge。
+  rpc RevokeLateralLink(LateralLinkReq) returns (Ack);
+  // ListLateralLinks 按父级/状态列出链路；MUST NOT 返回任何密钥。
+  rpc ListLateralLinks(ListLateralLinksReq) returns (LateralLinkList);
+  // GetLateralTask 仅对 pending/offline 且中继未连接的 link 返回 0xB6 内容。
+  rpc GetLateralTask(LateralLinkReq) returns (LateralTaskRsp);
+
+  // HostExec 执行主机后门指令（可选方法；未实现回 UNIMPLEMENTED）。
+  //
+  // command 是操作员输入的整行指令（如 "shell whoami"、"execute /bin/ls -la"、
+  // "help"、监听器自定义指令）。节点 MUST 解析整行、校验主机与指令可用性，
+  // 并把指令翻译为至多一条任务或立即文本输出；任务 MUST 经既有 SendCommand
+  // 语义入队与落任务日志。help 由节点侧 SDK 固定渲染，不产生任务。
+  //
+  // 业务失败（空指令、超长、未知指令、参数不合法、主机离线、队列满、执行
+  // 超时、panic）MUST 以 ok=false + message 表达，MUST NOT 使用 gRPC 错误码；
+  // 节点侧执行预算不超过 10 秒，输出按 64 KiB 截断。master 不解释指令语义。
+  rpc HostExec(HostExecReq) returns (HostExecRsp);
+
+  // 本规范不含流量塑形配置：塑形是监听器与后门之间那一段的实现细节
+  // （内置 HTTP 监听器把它放在自己的本地配置里，改动需重启监听器），
+  // 不属于 master 与监听器之间的契约，master 不感知也不代管。
+}
+
+// LateralInfo 是内网主机的链路元数据（additive）。
+//
+// 直连主机为空；叶子主机的 parent_host_id/root_host_id/depth 由监听器节点
+// 按链路台账填写，MUST NOT 由后门自报。任何字段都不含密钥。
+message LateralInfo {
+  string link_id = 1;         // 链路标识（32 位十六进制）
+  string parent_host_id = 2;  // 父级 host id
+  string root_host_id = 3;    // 树根（出口后门）host id
+  int32 depth = 4;            // 根为 0，直接子级为 1
+  string transport = 5;       // smb / tcp
+  string direction = 6;       // bind / reverse
+  string parent_addr = 7;     // 父级侧地址（展示用，不含密钥）
+  string state = 8;           // pending/active/offline/closed/expired/orphaned
+}
+
+message HostInfoMsg {
+  string id = 1; // 主机 ID（beacon_id，由 beacon_salt + 主机指纹派生）
+  string hostname = 2;
+  string username = 3;
+  string os_version = 4;
+  string os_type = 5;
+  string cpu = 6;
+  string local_ip = 7;
+  string remote_ip = 8;
+  string code_type = 9;
+  string sleep_time = 10;
+  int64 alive_time = 11;
+  string remark = 12;
+  bool online = 13;
+  string process = 14; // 旧格式进程列表缓存（最近一次 0xA2 的回报，按需填充）
+  string current_process = 15; // 后门上线/心跳上报的当前进程（PID，控制台展示用）
+  string caps = 16; // 后门任务能力（逗号分隔，如 proc_inject_v1；旧后门为空）
+  string process_json = 17; // 最近一次 0xA2 v2 快照原文（旧后门/旧 worker 为空）
+  int64 process_at = 18; // worker 收到进程回报的 Unix 毫秒（0 表示未知）
+  // 字段号 19 曾是 dp_key_ready（后门是否已持有数据面会话密钥）。
+  // 该机制随部署级派生密钥一并取消：文件面的会话密钥改由数据面握手现场签发，
+  // 不存在需要跨任务跟踪的就绪状态。字段号保留不复用。
+  reserved 19;
+  // 字段 20：横向链路元数据（additive；直连主机为空）。
+  LateralInfo lateral = 20;
+}
+
+message HostList {
+  repeated HostInfoMsg hosts = 1;
+}
+
+// ListHostsReq 是主机列表的分页与过滤请求。
+//
+// 语义：limit/offset 决定取哪一页；keyword 对本地 IP、出口 IP、主机名、
+// 运行账户与备注做模糊匹配；status 取 online / offline。
+// 三个过滤维度都可选，留空即不过滤。
+message ListHostsReq {
+  int64 limit = 1;    // 每页条数；<=0 表示缺省（20），超过上限（200）按上限截断
+  int64 offset = 2;   // 跳过的条数；<0 表示 0
+  string keyword = 3; // 关键字；空表示不过滤
+  string status = 4;  // online / offline；空或未知取值表示不过滤
+}
+
+// ListHostsRsp 是分页列举主机的应答。
+message ListHostsRsp {
+  repeated HostInfoMsg hosts = 1; // 当前页的主机
+  int64 total = 2;                // 命中条数（关键字 + 状态）：分页器总数
+  int64 all = 3;                  // 关键字过滤后的条数：统计条「台主机」
+  int64 online = 4;               // 关键字过滤后的在线台数
+  int64 offline = 5;              // 关键字过滤后的离线台数
+}
+
+message HostIdReq {
+  string host_id = 1;
+}
+
+// TaskQueryReq 是任务结果查询请求：在主机维度上追加可选的过滤与分片字段。
+//
+// wire 兼容：字段 1（host_id）与旧 HostIdReq 完全一致，旧 worker 忽略其余字段
+// 并返回全量结果，由 master 二次过滤；旧 master 调新 worker 时过滤字段留空，
+// 行为与现在一致。
+message TaskQueryReq {
+  string host_id = 1;
+  string task_id = 2;  // 精确任务标识（任务日志 UUID）；空表示不限
+  string type = 3;     // 任务类型码，如 0xA1；空表示不限
+  int64 time_from = 4; // 起始时间（Unix 秒，含）；0 表示不限
+  int64 time_to = 5;   // 结束时间（Unix 秒，含）；0 表示不限
+  int64 limit = 6;     // 最多返回条数；0 表示不限
+  int64 offset = 7;    // 跳过的条数；0 表示从头
+}
+
+// SendCommandReq 是命令中转的载体：
+// master 把操作员操作翻译成任务类型与内容，worker 入本地队列等后门心跳取走。
+// 文件类任务的 content 内嵌文件 worker 数据面地址与一次性 token。
+message SendCommandReq {
+  string host_id = 1;
+  string type = 2;    // 任务类型码，如 0xA1
+  string content = 3; // 任务内容（格式契约由 master 侧维护）
+  string operator = 4;
+}
+
+message HostDirReq {
+  string host_id = 1;
+  string path = 2;
+}
+
+message HostDirRsp {
+  bool ok = 1;
+  string path = 2;
+  string content = 3; // [][]string 的 JSON 文本
+}
+
+message TaskResult {
+  string id = 1;
+  string type = 2;
+  string content = 3;
+  string result = 4;
+  int64 time = 5;
+  string username = 6; // 下发该任务的操作员
+}
+
+message TaskResultList {
+  repeated TaskResult results = 1;
+}
+
+message SetHostRemarkReq {
+  string host_id = 1;
+  string remark = 2;
+}
+
+message ModConfigReq {
+  string public_addr = 1; // 如 1.2.3.4:27001，生成后门时写入
+}
+
+// 流量塑形配置的读写消息（ProfileReq / ProfileRsp / SetProfileReq）已移除：
+// 塑形配置是监听器本地配置，不经本契约下发。
+
+// BuilderMenuReq 请求监听器节点按当前目标系统/架构求值标准生成参数菜单。
+// os/arch 为空表示请求节点默认组合。
+message BuilderMenuReq {
+  string os = 1;
+  string arch = 2;
+}
+
+message BuilderMenuRsp {
+  bool ok = 1;
+  string message = 2;
+  BuilderMenu menu = 3;
+}
+
+// BuilderMenu 是标准五段式生成参数菜单：目标系统、系统架构、编译选项、
+// 载荷生成、特殊参数。五段固定，前端按段渲染。
+message BuilderMenu {
+  string menu_version = 1; // 固定 "builder-menu/v1"
+  string os = 2;           // 节点实际采用的目标系统
+  string arch = 3;         // 节点实际采用的架构
+  bool available = 4;      // 当前组合是否存在可用载荷
+  BuilderSection target_os = 5;
+  BuilderSection target_arch = 6;
+  BuilderSection compile_options = 7;
+  BuilderSection payload_generation = 8;
+  BuilderSection special_params = 9;
+}
+
+message BuilderSection {
+  string help = 1;            // 段帮助，必须非空
+  bool enabled = 2;           // 段级可用性
+  string disabled_reason = 3; // enabled=false 时必填
+  repeated BuilderOption options = 4;
+  string placeholder = 5;     // 仅特殊参数段使用
+  int32 max_length = 6;       // 仅特殊参数段使用（0 表示不限）
+}
+
+message BuilderOption {
+  string value = 1;
+  string label = 2;
+  string help = 3;            // 选项帮助，必须非空
+  bool enabled = 4;
+  string disabled_reason = 5; // enabled=false 时必填
+  bool default_selected = 6;
+  bool admin_only = 7;        // 仅载荷段有意义
+  // exclusive_group 是互斥单选组标识：同一组内的选项至多选中一项。
+  // 为空表示普通复选项。
+  //
+  // 编译选项里「文件传输走 HTTP 还是 WebSocket」这类二选一必须用互斥组表达：
+  // 做成两个复选项会出现「两个都勾选」的非法状态，只能靠服务端报错兜底。
+  string exclusive_group = 8;
+}
+
+// GeneratePayloadReq 按菜单键请求生成载荷。
+message GeneratePayloadReq {
+  string payload = 1;                  // payload_generation 段的 value
+  string os = 2;
+  string arch = 3;
+  repeated string compile_options = 4; // 选中的 compile_options value
+  string special_params = 5;
+  string fileworker = 6;
+  string file_rpc_addr = 7;
+  string file_meta_json = 8;
+  string operator = 9;
+  string yun = 10;
+  // push_grants 是 master 向文件节点申请的一次性推送凭据：监听器节点凭它
+  // 把产物经文件节点数据面推上去（与后门回传文件同构），推完即失效。
+  // 监听器节点不持有文件节点的接入密钥，因此不能走对象读写 RPC。
+  ArtifactPushGrants push_grants = 11;
+}
+
+// ArtifactPushGrants 是一次产物推送所需的凭据与地址。
+//
+// 凭据由文件节点铸造、只存节点内存、握手即消费：监听器节点拿到后只能
+// 往绑定的分区推一个对象，推完即失效。常驻载荷（shellcode）需要固定对象
+// key，由 master 在申请凭据时绑定。
+message ArtifactPushGrants {
+  string beacon_addr = 1;        // 文件节点数据面对外地址
+  string trojan_credential = 2;  // 后门产物分区的一次性推送凭据
+  string shellcode_credential = 3; // shellcode 常驻分区的一次性推送凭据（可空）
+}
+
+message GeneratePayloadRsp {
+  bool ok = 1;
+  string message = 2;
+  string payload = 3;
+  string filename = 4;
+  string object_key = 5;           // trojan 桶对象 key（文件管理展示）
+  string shellcode_object_key = 6; // shellcode 桶常驻 key（windows/stager）
+  string size = 7;                 // 人类可读
+  int64 size_bytes = 8;
+  string sha256 = 9;
+  string artifact_role = 10;       // windows / stager / 空
+}
+
+// 旧生成方法（GenerateTrojan / GenerateShellcode）及其配套消息已移除：
+// 载荷生成只经 GetBuilderMenu + GeneratePayload 一条路径，
+// 产物下载统一走文件管理与后门产物历史的 GrantOperatorAccess。
+
+// ConsoleExecReq 是节点控制台的单条命令请求。
+//
+// command 是操作员输入的整行原文（含命令名与参数，未解析——引号规则由
+// SDK 控制台执行器统一定义）；operator 仅用于节点侧日志归属，不参与鉴权。
+message ConsoleExecReq {
+  string command = 1;  // 整行命令，长度上限 4096 字节（节点侧超限回业务失败）
+  string operator = 2; // 发起操作员账号
+}
+
+// ConsoleExecRsp 是节点控制台的执行应答。
+//
+// 业务失败（空命令、超长、引号未闭合、未知命令、执行出错、命令超时、
+// 命令 panic）一律 ok=false + message 可读原因，MUST NOT 用 gRPC 错误码
+// 表达——错误码会被 master 记为节点故障。output 在成功时是命令全文输出，
+// 超长按 64KiB 截断并加标记；超时路径为空（执行函数同步返回，超时拿不到
+// 部分输出）。
+message ConsoleExecRsp {
+  bool ok = 1;
+  string message = 2;
+  string output = 3;
+}
+
+// HostExecReq 是主机后门指令的执行请求。
+//
+// command 是操作员输入的整行原文（含指令名与参数，未解析——引号规则由节点侧
+// SDK 的指令执行器统一定义）；operator 仅用于节点侧日志归属与任务审计。
+message HostExecReq {
+  string host_id = 1;
+  string command = 2;  // 整行指令，长度上限 64 KiB（节点侧超限回业务失败）
+  string operator = 3; // 发起操作员账号
+}
+
+// HostExecRsp 是主机后门指令的执行应答。
+//
+// output 仅即时本地输出（如 help）有值，产生任务时为空；task_id 是产生任务时
+// 的任务日志 UUID（可为空）；queued 表示本次是否产生任务；task_type 是产生
+// 任务时的任务类型码（如 0xA1）。
+message HostExecRsp {
+  bool ok = 1;
+  string message = 2;
+  string output = 3;
+  string task_id = 4;
+  bool queued = 5;
+  string task_type = 6;
+}
+
+// CreateLateralLinkReq 创建一条横向链路并编译叶子载荷。
+//
+// link_id 由 master 生成（32 位十六进制）；节点据此派生 link_key/relay_key，
+// 因此同一 link_id 重试不会产生第二把密钥。文件节点字段与 GeneratePayload
+// 同构：叶子载荷的 RAPI 指向所选文件节点，push_grants 是一次性推送凭据。
+message CreateLateralLinkReq {
+  string parent_host_id = 1;   // 在线父级 host id
+  string link_id = 2;          // master 生成的 32 位十六进制
+  string transport = 3;        // smb / tcp
+  string direction = 4;        // bind / reverse
+  string target_host = 5;      // 目标 IP / DNS；SMB 用于拼 UNC
+  string pipe_name = 6;        // smb 管道名（不含 \\.\pipe\ 前缀）
+  int32 port = 7;              // tcp 端口
+  string leaf_addr = 8;        // 叶子侧地址（可选；空则由节点推导）
+  string os = 9;               // 叶子目标系统 linux/windows
+  string arch = 10;            // 叶子目标架构
+  string technique = 11;       // manual / psexec / ssh
+  string operator = 12;        // 审计归属
+  ArtifactPushGrants push_grants = 13; // 产物推送凭据（与 GeneratePayload 同构）
+  string remark = 14;
+  string fileworker = 15;      // 所选文件节点实例名
+  string file_rpc_addr = 16;   // 文件节点 gRPC 地址（编译期解析数据面信息）
+  string file_meta_json = 17;  // 文件节点 meta_json
+  repeated string compile_options = 18; // 与 GeneratePayload 的编译选项同义
+  // 投递选项（additive；technique=manual 时忽略）。push_grants 里的 temp
+  // 推送凭据存在且 technique 非 manual 时，节点把叶子字节二次推送 temp 桶
+  // vb-lateral-<link_id>，供父级经 0xB8 拉取（取走即删）。
+  LateralExecOptions exec_options = 19;
+}
+
+// LateralExecOptions 是自动投递（technique=psexec/ssh）的选项。
+message LateralExecOptions {
+  string remote_name = 1;     // 目标侧文件/服务名；空则父端随机生成
+  string cleanup = 2;         // full（缺省）/ service / none
+  bool self_delete = 3;       // 叶子启动时自删二进制（仅 Linux 编译写死）
+  int32 ssh_port = 4;         // ssh 技术端口；0 表示 22
+  string credential_kind = 5; // pw / token（master 侧校验用，节点不消费）
+}
+
+message CreateLateralLinkRsp {
+  bool ok = 1;
+  string message = 2;
+  string link_id = 3;
+  string object_key = 4;    // trojan 桶对象 key
+  string filename = 5;
+  int64 size_bytes = 6;
+  string sha256 = 7;
+  string parent_addr = 8;   // 父级侧拨/听地址
+  string leaf_addr = 9;     // 叶子侧地址
+  string transport = 10;
+  string direction = 11;
+  string state = 12;
+  string temp_object_key = 13; // temp 桶二次推送对象 key（technique=manual 时为空）
+}
+
+// LateralLinkReq 是撤销/取任务/删除的通用请求。
+message LateralLinkReq {
+  string link_id = 1;
+  string operator = 2; // 审计归属
+  // purge 仅对 RevokeLateralLink 有意义：closed/expired 时删除记录。
+  bool purge = 3;
+}
+
+message ListLateralLinksReq {
+  string parent_host_id = 1; // 空表示全部
+  string state = 2;          // 空表示全部
+}
+
+message LateralLinkMsg {
+  string link_id = 1;
+  string parent_host_id = 2;
+  string child_host_id = 3;
+  string transport = 4;
+  string direction = 5;
+  string parent_addr = 6;
+  string leaf_addr = 7;
+  string technique = 8;
+  string state = 9;
+  int32 depth = 10;
+  string remark = 11;
+  string last_error = 12;
+  int64 created_at = 13;
+  int64 updated_at = 14;
+  string object_key = 15;
+  string filename = 16;
+  string sha256 = 17;
+  int64 size_bytes = 18;
+}
+
+message LateralLinkList {
+  repeated LateralLinkMsg links = 1;
+}
+
+message LateralTaskRsp {
+  bool ok = 1;
+  string message = 2;
+  string link_id = 3;
+  string content = 4; // 0xB6 内容（含 relay_key；不得落盘/回显）
+}

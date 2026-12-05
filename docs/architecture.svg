@@ -1,0 +1,348 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1820 1460" width="1820" height="1460" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif"><rect x="0" y="0" width="1820" height="1460" fill="#080b11"/>
+<marker id="arr-p" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0.6,0.8 L9.4,5 L0.6,9.2 L2.4,5 Z" fill="#12d89a"/></marker>
+<marker id="arr-i" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0.6,0.8 L9.4,5 L0.6,9.2 L2.4,5 Z" fill="#38bdf8"/></marker>
+<marker id="arr-w" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0.6,0.8 L9.4,5 L0.6,9.2 L2.4,5 Z" fill="#f5a524"/></marker>
+<marker id="arr-u" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0.6,0.8 L9.4,5 L0.6,9.2 L2.4,5 Z" fill="#a78bfa"/></marker>
+<marker id="arr-g" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0.6,0.8 L9.4,5 L0.6,9.2 L2.4,5 Z" fill="#5f6f85"/></marker>
+<text x="40" y="48" font-size="30" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="700">玄同 Xuantong · 平台架构总览</text>
+<text x="40" y="78" font-size="13.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">六进程 master / worker + 协议中立节点 SDK · 控制面 · 后门数据面 · 操作员数据面 三平面分离 · 字节流不经 master</text>
+<text x="980" y="32" font-size="12" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">图例</text>
+<line x1="980" y1="52" x2="1014" y2="52" stroke="#12d89a" stroke-width="2"/>
+<path d="M 1014 47 L 1024 52 L 1014 57 Z" fill="#12d89a"/>
+<text x="1032" y="56" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">控制面：master → worker（gRPC 明文 · 按需拨号）</text>
+<line x1="1400" y1="52" x2="1434" y2="52" stroke="#38bdf8" stroke-width="2"/>
+<path d="M 1434 47 L 1444 52 L 1434 57 Z" fill="#38bdf8"/>
+<text x="1452" y="56" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">后门数据面：beacon → 节点（回连）</text>
+<line x1="980" y1="78" x2="1014" y2="78" stroke="#f5a524" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M 1014 73 L 1024 78 L 1014 83 Z" fill="#f5a524"/>
+<text x="1032" y="82" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">操作员数据面：客户端 → 节点（一次性凭证直连）</text>
+<line x1="1400" y1="78" x2="1434" y2="78" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M 1434 73 L 1444 78 L 1434 83 Z" fill="#a78bfa"/>
+<text x="1452" y="82" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">AI 终端中转（唯一例外：字节流经 master）</text>
+<line x1="980" y1="104" x2="1014" y2="104" stroke="#a9b8cc" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="1032" y="108" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">节点 SDK 层（开发期装配 · 第三方接入）</text>
+<text x="40" y="132" font-size="12.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">客户端 / 外部接入</text>
+<line x1="325" y1="112" x2="325" y2="1080" stroke="#1e2a3a" stroke-width="1" stroke-dasharray="3 7"/>
+<text x="360" y="132" font-size="12.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">控制面 · master</text>
+<line x1="830" y1="112" x2="830" y2="1080" stroke="#1e2a3a" stroke-width="1" stroke-dasharray="3 7"/>
+<text x="900" y="132" font-size="12.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">节点层 · worker × 5 类（协议中立）</text>
+<line x1="1405" y1="112" x2="1405" y2="1080" stroke="#1e2a3a" stroke-width="1" stroke-dasharray="3 7"/>
+<text x="1470" y="132" font-size="12.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">被控端</text>
+<line x1="40" y1="146" x2="1790" y2="146" stroke="#1e2a3a" stroke-width="1"/>
+<rect x="40" y="170" width="250" height="140" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="40" y="184" width="3" height="112" rx="1.5" fill="#12d89a"/>
+<text x="60" y="198" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">操作员浏览器</text>
+<text x="60" y="217" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">Vue 3.5 + Vite 暗色控制台</text>
+<text x="60" y="238" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="238" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">10 个一级模块（按权限点过滤）</text>
+<text x="60" y="255.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="255.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">会话令牌 + 实时角色解析</text>
+<text x="60" y="273" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="273" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">响应式断点 &lt;992px / &lt;1280px</text>
+<rect x="40" y="340" width="250" height="165" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="40" y="354" width="3" height="137" rx="1.5" fill="#a78bfa"/>
+<text x="60" y="368" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">AI 客户端 · MCP</text>
+<text x="60" y="387" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">Streamable HTTP · JSON-RPC 2.0</text>
+<text x="60" y="408" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="408" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">16 位 key → 绑定创建者账号</text>
+<text x="60" y="425.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="425.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">96 个工具 · safe / normal / dangerous</text>
+<text x="60" y="443" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="443" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">危险操作落审批，操作员放行</text>
+<text x="60" y="460.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="460.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">AI 不能自批自己发起的危险操作</text>
+<rect x="40" y="535" width="250" height="115" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="40" y="549" width="3" height="87" rx="1.5" fill="#f5a524"/>
+<text x="60" y="563" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">外部转发客户端</text>
+<text x="60" y="582" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">直连代理节点的转发端口</text>
+<text x="60" y="603" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="603" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">流量经加密数据 WS 入隧道，不经 master</text>
+<rect x="40" y="680" width="250" height="125" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="40" y="694" width="3" height="97" rx="1.5" fill="#f5a524"/>
+<text x="60" y="708" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">仅 curl 的目标机</text>
+<text x="60" y="727" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">无后门、只有 curl</text>
+<text x="60" y="748" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="748" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">16 位一次性 curl key</text>
+<text x="60" y="765.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="765.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">直推文件到 :27003 · 落 sync 桶</text>
+<rect x="40" y="820" width="250" height="130" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="40" y="834" width="3" height="102" rx="1.5" fill="#5f6f85"/>
+<text x="60" y="848" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">控制台加密策略</text>
+<text x="60" y="867" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">ssl.enabled 缺省 false</text>
+<text x="60" y="888" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="888" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">控制台默认明文 HTTP</text>
+<text x="60" y="905.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="905.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">浏览器直连的数据面同为明文 ws/http</text>
+<text x="60" y="923" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="923" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">开 https 会成混合内容被浏览器拦截</text>
+<text x="60" y="940.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="69" y="940.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">显式开启才生成/复用自签证书</text>
+<rect x="360" y="150" width="400" height="780" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="360" y="164" width="3" height="752" rx="1.5" fill="#12d89a"/>
+<text x="382" y="180" font-size="16.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="700">master · 控制台与编排中枢</text>
+<text x="382" y="201" font-size="11.5" fill="#12d89a" text-anchor="start" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace">:8080 控制台 API + /mcp（不监听进程间 gRPC）</text>
+<text x="382" y="218" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">唯一持有用户库与会话存储；五类 worker 无会话存储</text>
+<rect x="382" y="241" width="8" height="8" rx="2" fill="#12d89a"/>
+<text x="397" y="250" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">鉴权 · 权限模型</text>
+<text x="392" y="270" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="270" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">内置会话存储：AES-128-CBC 封装 {User,Role,Sign}</text>
+<text x="392" y="287.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="287.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">23 权限点 / 10 模块 · view | op | danger | manage</text>
+<text x="392" y="305" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="305" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">每次请求按当前角色实时解析 · fail-closed</text>
+<text x="392" y="322.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="322.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">PermGuard 中间件 + 启动期 AuditPermRoutes 自检</text>
+<rect x="382" y="345" width="8" height="8" rx="2" fill="#12d89a"/>
+<text x="397" y="354" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">节点台账 registry</text>
+<text x="392" y="374" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="374" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">worker 表：探活发现类别 / 端点 / 规范标识</text>
+<text x="392" y="391.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="391.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">类别 kind 五类 · 协议身份由 spec 承载（http/v1 / tcp/v1 …）</text>
+<text x="392" y="409" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="409" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">按需拨号 · 用完即关 · 不缓存连接 · 无心跳</text>
+<text x="392" y="426.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="426.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">失败回写 last_error（可选能力探测不污染离线原因）</text>
+<text x="392" y="444" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="444" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">能力清单自述优先：合法自述即以自述为准（漏声明 = 不支持）</text>
+<rect x="382" y="466.5" width="8" height="8" rx="2" fill="#f5a524"/>
+<text x="397" y="475.5" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">凭证铸发（只发凭证，不过字节流）</text>
+<text x="392" y="495.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="495.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">GrantTransfer — 后门侧一次性 token（TTL 600s）</text>
+<text x="392" y="513" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="513" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">GrantOperatorAccess — 操作员直传临时凭证</text>
+<text x="392" y="530.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="530.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">CreateOperatorSession — pty / nc 终端双侧凭证</text>
+<text x="392" y="548" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="548" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">CreateForward — 16 位转发 key</text>
+<rect x="382" y="570.5" width="8" height="8" rx="2" fill="#a78bfa"/>
+<text x="397" y="579.5" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">MCP 接入面</text>
+<text x="392" y="599.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="599.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">96 工具 = 控制台路由 + 节点自述能力清单</text>
+<text x="392" y="617" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="617" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">capability_json（xt-caps/v1，additive 字段）</text>
+<text x="392" y="634.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="634.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">审批 mcp_approval · 统计 mcp_call_stat</text>
+<rect x="382" y="657" width="8" height="8" rx="2" fill="#a78bfa"/>
+<text x="397" y="666" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">AI 终端中转 termrelay</text>
+<text x="392" y="686" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="686" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">open / exec / read / close / list</text>
+<text x="392" y="703.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="703.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">master 持凭证直连 :27004 / :27005（字节流经 master）</text>
+<rect x="382" y="726" width="8" height="8" rx="2" fill="#38bdf8"/>
+<text x="397" y="735" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">审计 · 监控</text>
+<text x="392" y="755" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="755" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">user_opt_log 秒级 · 操作人 + 来源 IP</text>
+<text x="392" y="772.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="772.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">口令 / 密钥 / token / 会话凭证绝不入日志</text>
+<text x="392" y="790" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="790" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">/proc 采样 5s 刷新 · 7 日趋势</text>
+<rect x="382" y="812.5" width="8" height="8" rx="2" fill="#93a3b8"/>
+<text x="397" y="821.5" font-size="13.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">协议基座 pkg/rpc</text>
+<text x="392" y="841.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="841.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">进程间 gRPC 明文传输 · 无进程间证书与 CA</text>
+<text x="392" y="859" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="859" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">唯一凭据：每节点自己的 16 位 access_key（Bearer）</text>
+<text x="392" y="876.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="401" y="876.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">令牌即节点身份 · 通道不提供对端身份保证</text>
+<rect x="360" y="960" width="400" height="110" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="360" y="974" width="3" height="82" rx="1.5" fill="#5f6f85"/>
+<text x="382" y="986" font-size="13" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">master.db · SQLite（WAL）</text>
+<text x="382" y="1007" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="391" y="1007" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">userinfo / userrole · worker 台账</text>
+<text x="382" y="1023.5" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="391" y="1023.5" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">user_opt_log · mcp_key / mcp_approval / mcp_call_stat</text>
+<rect x="900" y="150" width="440" height="225" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="900" y="164" width="3" height="197" rx="1.5" fill="#12d89a"/>
+<text x="922" y="178" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">http_bind_worker · 监听器节点（内置 HTTP 实现）</text>
+<text x="922" y="197" font-size="10.5" fill="#12d89a" text-anchor="start" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace">:27001 后门控制面      :7910 gRPC</text>
+<text x="922" y="220" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="220" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">类别 kind=listener · 协议身份 spec 自声明（内置 http/v1）</text>
+<text x="922" y="237.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="237.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">后门控制面 6 路由 API[0..5]：上线 / 心跳取任务 /</text>
+<text x="922" y="255" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="255" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">　结果回报 / 进程回报 / 预留 / 目录回报</text>
+<text x="922" y="272.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="272.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">自治热路径：心跳、取任务、回结果全在进程内，零 RPC</text>
+<text x="922" y="290" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="290" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">载荷编译：Go / garble / UPX / Mangle（工具链在本机）</text>
+<text x="922" y="307.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="307.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">流量塑形：本机 profile 段自编 · 改配置重启生效</text>
+<text x="922" y="325" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="325" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">　（启动比对 wire_break：对称字段变更 → 存量载荷失联）</text>
+<text x="922" y="342.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="342.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">本库：c2_hostinfo / c2_hostfile / c2_task_log</text>
+<rect x="900" y="390" width="440" height="130" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="900" y="404" width="3" height="102" rx="1.5" fill="#12d89a"/>
+<text x="922" y="418" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">pty_worker · 终端节点</text>
+<text x="922" y="437" font-size="10.5" fill="#12d89a" text-anchor="start" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace">:27004 终端 WS      :7930 gRPC</text>
+<text x="922" y="460" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="460" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">浏览器 ↔ 被控端 两条 WS 对接成双向管道</text>
+<text x="922" y="477.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="477.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">字节流不经 master · 会话凭证单次使用 TTL 10min</text>
+<text x="922" y="495" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="495" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">0xB3 由 master 编排：CreateSession → 下发 → 回凭证</text>
+<rect x="900" y="550" width="440" height="200" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="900" y="564" width="3" height="172" rx="1.5" fill="#12d89a"/>
+<text x="922" y="578" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">fileworker · 文件管理节点</text>
+<text x="922" y="597" font-size="10.5" fill="#12d89a" text-anchor="start" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace">:27002 操作员面      :27003 后门数据面      :7920 gRPC</text>
+<text x="922" y="620" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="620" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">六桶对象存储：temp / sync / file / plugin / trojan / shellcode</text>
+<text x="922" y="637.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="637.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">后门数据面 7 路由 RAPI[0..6] · AES-128-CBC v2 随机 IV</text>
+<text x="922" y="655" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="655" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">操作员直传：临时凭证直连 /api/v1/object（GET 下载 / POST 上传）</text>
+<text x="922" y="672.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="672.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">curl 临时上传端点：16 位一次性 key → 落 sync 桶</text>
+<text x="922" y="690" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="690" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">会话密钥通道：凭据握手换取一次性会话密钥（文件节点铸发）</text>
+<text x="922" y="707.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="707.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">本库：file_sync / file_store / plugin / trojan</text>
+<rect x="900" y="780" width="440" height="130" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="900" y="794" width="3" height="102" rx="1.5" fill="#12d89a"/>
+<text x="922" y="808" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">nc_worker · NC 节点</text>
+<text x="922" y="827" font-size="10.5" fill="#12d89a" text-anchor="start" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace">:4444 裸 TCP 反弹（多端口）    :27005 终端 WS    :7940 gRPC</text>
+<text x="922" y="850" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="850" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">接管裸 TCP 反弹 shell，不经后门任务链</text>
+<text x="922" y="867.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="867.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">连接级主机记录 + 离线历史 + 备注</text>
+<text x="922" y="885" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="885" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">操作员终端单次凭证 · 单主机单占用 · 字节流不经 master</text>
+<rect x="900" y="940" width="440" height="130" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="900" y="954" width="3" height="102" rx="1.5" fill="#12d89a"/>
+<text x="922" y="968" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">proxy_worker · 代理节点</text>
+<text x="922" y="987" font-size="10.5" fill="#12d89a" text-anchor="start" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace">:27006 控制 / 数据隧道    :7950 gRPC    转发端口 30000-30099</text>
+<text x="922" y="1010" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="1010" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">按操作员指定端口绑定监听器 · 铸发 16 位转发 key</text>
+<text x="922" y="1027.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="931" y="1027.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">后门凭 0xB5 建控制隧道 · 外部客户端流量经加密数据 WS 入目标</text>
+<rect x="1470" y="150" width="320" height="640" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="1470" y="164" width="3" height="612" rx="1.5" fill="#38bdf8"/>
+<text x="1492" y="178" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">受控主机 · beacon</text>
+<text x="1492" y="197" font-size="11" fill="#38bdf8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">profile 驱动 · AES-256-GCM 密封</text>
+<text x="1492" y="224" font-size="12" fill="#38bdf8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">① 控制面回连  :27001</text>
+<text x="1492" y="242" font-size="10.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">6 路由 · URI 后缀池伪装 · 心跳 GET 化</text>
+<text x="1492" y="278" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="278" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">上线：RSA-OAEP 两阶段握手 → 会话密钥</text>
+<text x="1492" y="295.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="295.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">载荷身份：payload_salt + HMAC 证明校验</text>
+<text x="1492" y="313" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="313" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">任务类型 0x001 / 0xA1 / 0xA5 / 0xB5 …</text>
+<text x="1492" y="330.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="330.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">0xA2 进程 v2 回报 · 0xAA 终止进程</text>
+<text x="1492" y="348" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="348" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">0xA3 进程克隆 · 0xB4 注入 Shellcode</text>
+<text x="1492" y="365.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="365.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">0xA8 加载插件 · 0xA9 压缩 · 0xB0 改名</text>
+<text x="1492" y="383" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="383" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">存活判定 clamp(sleep+jitter+60, 120s, 1800s)</text>
+<text x="1492" y="455" font-size="12" fill="#38bdf8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">② 终端通道  :27004（0xB3）</text>
+<text x="1492" y="473" font-size="10.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">后门直连终端节点 WebSocket；字节流不经 master</text>
+<text x="1492" y="511" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="511" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">运行编译产物：trojan / shellcode / stager / loader</text>
+<text x="1492" y="528.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="528.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">载荷与路由为编译期常量 → 改路由即失联</text>
+<text x="1492" y="546" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="546" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">编译产物由 http_bind_worker 产出并部署</text>
+<text x="1492" y="563.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="563.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">shellcode 走独立 BeaconSalt → 注入实例可独立上线</text>
+<text x="1492" y="645" font-size="12" fill="#38bdf8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">③ 数据面回连  :27003</text>
+<text x="1492" y="663" font-size="10.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">7 路由 · AES-128-CBC v2 随机 IV · 临时凭据</text>
+<text x="1492" y="701" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="701" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">0xA5 投递文件 · 0xA6 回传文件 · 0xA8 加载插件</text>
+<text x="1492" y="718.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="718.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">0xA3 / 0xB4 拉取 shellcode：凭据 + sha256 校验</text>
+<text x="1492" y="736" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="736" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">凭据握手换一次性会话密钥 · 凭据不出明文通道</text>
+<text x="1492" y="770" font-size="12" fill="#38bdf8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">④ 转发隧道  :27006（0xB5）</text>
+<rect x="1470" y="810" width="320" height="130" rx="10" fill="#111823" stroke="#27364a" stroke-width="1.1"/>
+<rect x="1470" y="824" width="3" height="102" rx="1.5" fill="#38bdf8"/>
+<text x="1492" y="838" font-size="14.5" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">NC 反弹主机</text>
+<text x="1492" y="857" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">裸 TCP 直连 · 不经后门任务链</text>
+<text x="1492" y="881" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="881" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">反弹 IP:端口 / 监听端口 / 上线时间</text>
+<text x="1492" y="898.5" font-size="11.5" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="1501" y="898.5" font-size="11.5" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">终端凭证单次使用 · 单主机单占用</text>
+<path d="M 290 240 L 360 240 " fill="none" stroke="#12d89a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-p)"/>
+<text x="325" y="228" font-size="10.5" fill="#12d89a" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">控制台 API</text>
+<text x="325" y="258" font-size="10" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:8080</text>
+<path d="M 290 400 L 360 400 " fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-u)"/>
+<text x="325" y="388" font-size="10.5" fill="#a78bfa" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">MCP</text>
+<text x="325" y="418" font-size="10" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:8080/mcp</text>
+<path d="M 760 250 L 900 250 " fill="none" stroke="#12d89a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-p)"/>
+<text x="830" y="242" font-size="11" fill="#12d89a" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:7910</text>
+<path d="M 760 450 L 900 450 " fill="none" stroke="#12d89a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-p)"/>
+<text x="830" y="442" font-size="11" fill="#12d89a" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:7930</text>
+<path d="M 760 640 L 900 640 " fill="none" stroke="#12d89a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-p)"/>
+<text x="830" y="632" font-size="11" fill="#12d89a" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:7920</text>
+<path d="M 760 840 L 900 840 " fill="none" stroke="#12d89a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-p)"/>
+<text x="830" y="832" font-size="11" fill="#12d89a" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:7940</text>
+<path d="M 760 1000 L 900 1000 " fill="none" stroke="#12d89a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-p)"/>
+<text x="830" y="992" font-size="11" fill="#12d89a" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:7950</text>
+<text x="830" y="214" font-size="11.5" fill="#12d89a" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">gRPC 明文</text>
+<text x="830" y="229" font-size="10" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">按需拨号 · 用完即关</text>
+<path d="M 1470 224 L 1340 224 " fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-i)"/>
+<text x="1405" y="216" font-size="11" fill="#38bdf8" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:27001</text>
+<text x="1405" y="242" font-size="9.5" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">控制面</text>
+<path d="M 1470 455 L 1340 455 " fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-i)"/>
+<text x="1405" y="447" font-size="11" fill="#38bdf8" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:27004</text>
+<text x="1405" y="473" font-size="9.5" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0xB3</text>
+<path d="M 1470 645 L 1340 645 " fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-i)"/>
+<text x="1405" y="637" font-size="11" fill="#38bdf8" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:27003</text>
+<text x="1405" y="663" font-size="9.5" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">数据面</text>
+<path d="M 1470 770 L 1452 770 L 1452 1000 L 1340 1000 " fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-i)"/>
+<text x="1400" y="752" font-size="11" fill="#38bdf8" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:27006</text>
+<text x="1400" y="780" font-size="9.5" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0xB5</text>
+<path d="M 1470 855 L 1340 855 " fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-i)"/>
+<text x="1405" y="847" font-size="11" fill="#38bdf8" text-anchor="middle" font-family="JetBrains Mono,DejaVu Sans Mono,Consolas,monospace" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">:4444</text>
+<text x="1405" y="873" font-size="9.5" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">裸 TCP</text>
+<path d="M 1340 320 L 1470 320 " fill="none" stroke="#5f6f85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" marker-end="url(#arr-g)"/>
+<text x="1405" y="312" font-size="9.5" fill="#5f6f85" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">部署编译产物</text>
+<path d="M 760 600 L 900 462 " fill="none" stroke="#a78bfa" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arr-u)"/>
+<text x="806" y="516" font-size="9.5" fill="#a78bfa" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">AI 中转</text>
+<path d="M 290 805 L 298 805 L 298 1090 " fill="none" stroke="#f5a524" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arr-w)"/>
+<text x="304" y="1086" font-size="10.5" fill="#f5a524" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">一次性凭证直连 ↓</text>
+<rect x="40" y="1100" width="1750" height="150" rx="10" fill="#16202d" stroke="#27364a" stroke-width="1.1"/>
+<rect x="40" y="1114" width="3" height="122" rx="1.5" fill="#f5a524"/>
+<text x="62" y="1126" font-size="13" fill="#f5a524" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">操作员数据面 —— 浏览器 / 外部客户端 凭一次性凭证直连节点，字节流不经 master（master 只铸发凭证）</text>
+<rect x="62" y="1145" width="300" height="46" rx="8" fill="#1c2836" stroke="#f5a524" stroke-width="1"/>
+<text x="212" y="1165" font-size="12.5" fill="#f5a524" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">:27004</text>
+<text x="212" y="1182" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">超级终端 WS（操作员侧 token）</text>
+<rect x="376" y="1145" width="320" height="46" rx="8" fill="#1c2836" stroke="#f5a524" stroke-width="1"/>
+<text x="536" y="1165" font-size="12.5" fill="#f5a524" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">:27002 / :27003</text>
+<text x="536" y="1182" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">文件直传（临时凭证 · PUSH / PULL）</text>
+<rect x="710" y="1145" width="300" height="46" rx="8" fill="#1c2836" stroke="#f5a524" stroke-width="1"/>
+<text x="860" y="1165" font-size="12.5" fill="#f5a524" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">:27005</text>
+<text x="860" y="1182" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">NC 终端 WS（单次占用）</text>
+<rect x="1024" y="1145" width="300" height="46" rx="8" fill="#1c2836" stroke="#f5a524" stroke-width="1"/>
+<text x="1174" y="1165" font-size="12.5" fill="#f5a524" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">:27006</text>
+<text x="1174" y="1182" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">转发端口（16 位转发 key）</text>
+<rect x="1338" y="1145" width="300" height="46" rx="8" fill="#1c2836" stroke="#f5a524" stroke-width="1"/>
+<text x="1488" y="1165" font-size="12.5" fill="#f5a524" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">curl key</text>
+<text x="1488" y="1182" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">一次性上传凭证 → :27003</text>
+<text x="1772" y="1222" font-size="11" fill="#a78bfa" text-anchor="end" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" stroke="#080b11" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">例外：AI 终端中转的字节流经 master（紫色虚线）</text>
+<text x="62" y="1222" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">凭证本体只在创建响应回显一次；不入日志、不入审批记录、不入工具结果</text>
+<rect x="40" y="1270" width="1750" height="138" rx="10" fill="#16202d" stroke="#a9b8cc" stroke-width="1.1" stroke-dasharray="6 5"/>
+<line x1="62" y1="1292" x2="96" y2="1292" stroke="#a9b8cc" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="106" y="1296" font-size="13" fill="#e6ecf5" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">节点 SDK 层 —— 第三方节点接入（开发期装配层 · 不参与运行时数据流）</text>
+<rect x="62" y="1318" width="300" height="46" rx="8" fill="#1c2836" stroke="#a9b8cc" stroke-width="1"/>
+<text x="212" y="1338" font-size="12.5" fill="#a9b8cc" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">sdk/listenerworker</text>
+<text x="212" y="1355" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">协议中立 · spec 自声明</text>
+<rect x="376" y="1318" width="300" height="46" rx="8" fill="#1c2836" stroke="#a9b8cc" stroke-width="1"/>
+<text x="526" y="1338" font-size="12.5" fill="#a9b8cc" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">sdk/ptyworker</text>
+<text x="526" y="1355" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">终端节点 · kind 固定</text>
+<rect x="690" y="1318" width="300" height="46" rx="8" fill="#1c2836" stroke="#a9b8cc" stroke-width="1"/>
+<text x="840" y="1338" font-size="12.5" fill="#a9b8cc" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">sdk/fileworker</text>
+<text x="840" y="1355" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">文件节点 · 六桶 + 数据面</text>
+<rect x="1004" y="1318" width="300" height="46" rx="8" fill="#1c2836" stroke="#a9b8cc" stroke-width="1"/>
+<text x="1154" y="1338" font-size="12.5" fill="#a9b8cc" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">sdk/ncworker</text>
+<text x="1154" y="1355" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">NC 节点 · 裸 TCP 反弹</text>
+<rect x="1318" y="1318" width="300" height="46" rx="8" fill="#1c2836" stroke="#a9b8cc" stroke-width="1"/>
+<text x="1468" y="1338" font-size="12.5" fill="#a9b8cc" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif" font-weight="600">sdk/proxyworker</text>
+<text x="1468" y="1355" font-size="10.5" fill="#93a3b8" text-anchor="middle" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">代理节点 · 端口转发</text>
+<text x="62" y="1384" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="71" y="1384" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">使用者只实现业务接口；kind/spec 身份声明、meta_json、capability_json、接入密钥、单令牌明文鉴权与启动横幅由 SDK 承担</text>
+<text x="62" y="1400.5" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">·</text>
+<text x="71" y="1400.5" font-size="11" fill="#93a3b8" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">SDK 只覆盖 master 的 RPC 控制面：终端 WS / 裸 TCP 反弹 / 文件直传 / 代理隧道与后门侧交互由实现者自备</text>
+<text x="1772" y="1384" font-size="10.5" fill="#5f6f85" text-anchor="end" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">→ 装配出的第三方节点同样是台账里的一类节点（kind 固定 · spec 自声明）</text>
+<text x="40" y="1432" font-size="11" fill="#5f6f85" text-anchor="start" font-family="Noto Sans CJK SC,Source Han Sans SC,Microsoft YaHei,PingFang SC,WenQuanYi Micro Hei,sans-serif">规范来源：docs/rpc-spec.md · openspec/specs/*/spec.md · CLAUDE.md · sdk/proto/*.proto · sdk/*</text>
+</svg>

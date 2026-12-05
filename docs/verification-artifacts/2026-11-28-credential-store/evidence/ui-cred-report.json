@@ -1,0 +1,104 @@
+{
+  "urls": [],
+  "puts": [
+    {
+      "request": {
+        "fileworker": "xuantong-file",
+        "id": "",
+        "username": "192.168.124.47\\Administrator",
+        "kind": "pw",
+        "secret": "XtLab2026pwn",
+        "remark": "lab ws2012 管理员"
+      }
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/put",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":{\"id\":\"675b9c37b8cfd42c812379cce06bf9f1\"},\"message\":\"凭据已保存\"}"
+    },
+    {
+      "request": {
+        "fileworker": "xuantong-file",
+        "id": "",
+        "username": "lab-hash-user",
+        "kind": "hash",
+        "secret": "aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0",
+        "remark": "lab NTLM 哈希"
+      }
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/put",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":{\"id\":\"34b63c718c77aefd8e6ecb3b32aacf3c\"},\"message\":\"凭据已保存\"}"
+    },
+    {
+      "request": {
+        "fileworker": "xuantong-file",
+        "id": "",
+        "username": "lab-ssh-user",
+        "kind": "sshkey",
+        "secret": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACBq1c2VjcmV0Y3JlZHByb2JlLW9ubHktZm9yLWxlYWstc2Nhbi0wMDAwAAAA\nJ2xhYi1zc2gtdXNlc0B4dC1jcmVkLXByb2JlAAAAIGxhYi1vbmx5LXNlY3JldC1wZW0t\nYm9keS0wMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=\n-----END OPENSSH PRIVATE KEY-----",
+        "remark": "lab SSH 私钥"
+      }
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/put",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":{\"id\":\"1151b9a28fd8e4550da6cf6baa89d5a6\"},\"message\":\"凭据已保存\"}"
+    }
+  ],
+  "lists": [
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/list?fileworker=xuantong-file",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":null,\"message\":\"获取数据成功！\"}"
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/list?fileworker=xuantong-file",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":null,\"message\":\"获取数据成功！\"}"
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/list?fileworker=xuantong-file",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":[{\"id\":\"675b9c37b8cfd42c812379cce06bf9f1\",\"username\":\"192.168.124.47\\\\Administrator\",\"kind\":\"pw\",\"remark\":\"lab ws2012 管理员\",\"created_by\":\"admin\",\"created_at\":1795854648}],\"message\":\"获取数据成功！\"}"
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/list?fileworker=xuantong-file",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":[{\"id\":\"34b63c718c77aefd8e6ecb3b32aacf3c\",\"username\":\"lab-hash-user\",\"kind\":\"hash\",\"remark\":\"lab NTLM 哈希\",\"created_by\":\"admin\",\"created_at\":1795854651},{\"id\":\"675b9c37b8cfd42c812379cce06bf9f1\",\"username\":\"192.168.124.47\\\\Administrator\",\"kind\":\"pw\",\"remark\":\"lab ws2012 管理员\",\"created_by\":\"admin\",\"created_at\":1795854648}],\"message\":\"获取数据成功！\"}"
+    },
+    {
+      "url": "http://192.168.178.155:8080/api/v1/c2/cred/list?fileworker=xuantong-file",
+      "status": 200,
+      "body": "{\"code\":200,\"data\":[{\"id\":\"1151b9a28fd8e4550da6cf6baa89d5a6\",\"username\":\"lab-ssh-user\",\"kind\":\"sshkey\",\"remark\":\"lab SSH 私钥\",\"created_by\":\"admin\",\"created_at\":1795854654},{\"id\":\"34b63c718c77aefd8e6ecb3b32aacf3c\",\"username\":\"lab-hash-user\",\"kind\":\"hash\",\"remark\":\"lab NTLM 哈希\",\"created_by\":\"admin\",\"created_at\":1795854651},{\"id\":\"675b9c37b8cfd42c812379cce06bf9f1\",\"username\":\"192.168.124.47\\\\Administrator\",\"kind\":\"pw\",\"remark\":\"lab ws2012 管理员\",\"created_by\":\"admin\",\"created_at\":1795854648}],\"message\":\"获取数据成功！\"}"
+    }
+  ],
+  "domHasSecret": {
+    "XtLab2026pwn": false,
+    "aad3b435b51404eeaad3b435": false,
+    "BEGIN OPENSSH": false,
+    "lab-only-secret-pem-body": false
+  },
+  "ok": false,
+  "nodeRow": "文件管理节点 xuantong-file 回传文件 文件存储 插件 后门产物 凭据本 批量下载(0)",
+  "radios": [
+    "回传文件",
+    "文件存储",
+    "插件",
+    "后门产物",
+    "凭据本"
+  ],
+  "credPanel": 1,
+  "emptyText": 1,
+  "listRows": 3,
+  "tableText": "\t | \t | lab-ssh-user | \t | SSH 私钥 | \t | lab SSH 私钥 | \t | 0 | \t | 从未使用 | \t | admin | \t | 替换 | 删除 | \t | \t | lab-hash-user | \t | 哈希 | \t | lab NTLM 哈希 | \t | 0 | \t | 从未使用 | \t | admin | \t | 替换 | 删除 | \t | \t | 192.168.124.47\\Administrator | \t | 口令 | \t | lab ws2012 管理员 | \t | 0 | \t | 从未使用 | \t | admin | \t | 替换 | 删除",
+  "sidePanelText": "凭据本 | 凭据密文只存本节点（cred 分区），任何位置都不回显明文。横向投递可按 id 引用这里的条目——凭据不绑定监听器，各监听器通用。 | 新增凭据 | lab-ssh-user | SSH 私钥 · 用 0 次 | 删除 | lab-hash-user | 哈希 · 用 0 次 | 删除 | 192.168.124.47\\Administrator | 口令 · 用 0 次 | 删除",
+  "replaceBtns": 3,
+  "deleteBtns": 3,
+  "downloadBtns": 0,
+  "batchBtn": 0,
+  "selectionCheckbox": 3,
+  "pageErrors": [],
+  "url": "http://192.168.178.155:8080/app/#/file"
+}

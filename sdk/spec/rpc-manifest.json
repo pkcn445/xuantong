@@ -1,0 +1,383 @@
+{
+  "schema": "xt-rpc-manifest/v1",
+  "contract_version": "xt-worker-contract/v1",
+  "proto_package": "vb",
+  "services": [
+    {
+      "name": "vb.ListenerWorkerService",
+      "kind": "listener",
+      "spec": "*",
+      "methods": [
+        {
+          "name": "GetStatus",
+          "input": "vb.Empty",
+          "output": "vb.WorkerStatus"
+        },
+        {
+          "name": "ListHosts",
+          "input": "vb.Empty",
+          "output": "vb.HostList"
+        },
+        {
+          "name": "ListHostsPaged",
+          "input": "vb.ListHostsReq",
+          "output": "vb.ListHostsRsp",
+          "optional": true
+        },
+        {
+          "name": "GetHostInfo",
+          "input": "vb.HostIdReq",
+          "output": "vb.HostInfoMsg"
+        },
+        {
+          "name": "RemoveHost",
+          "input": "vb.HostIdReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "SetHostRemark",
+          "input": "vb.SetHostRemarkReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "SendCommand",
+          "input": "vb.SendCommandReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "GetTaskResults",
+          "input": "vb.TaskQueryReq",
+          "output": "vb.TaskResultList"
+        },
+        {
+          "name": "ClearTaskResults",
+          "input": "vb.HostIdReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "GetFileDir",
+          "input": "vb.HostDirReq",
+          "output": "vb.HostDirRsp"
+        },
+        {
+          "name": "GetBuilderMenu",
+          "input": "vb.BuilderMenuReq",
+          "output": "vb.BuilderMenuRsp",
+          "optional": true
+        },
+        {
+          "name": "GeneratePayload",
+          "input": "vb.GeneratePayloadReq",
+          "output": "vb.GeneratePayloadRsp",
+          "optional": true
+        },
+        {
+          "name": "ModConfig",
+          "input": "vb.ModConfigReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "ConsoleExec",
+          "input": "vb.ConsoleExecReq",
+          "output": "vb.ConsoleExecRsp",
+          "optional": true
+        },
+        {
+          "name": "CreateLateralLink",
+          "input": "vb.CreateLateralLinkReq",
+          "output": "vb.CreateLateralLinkRsp",
+          "optional": true
+        },
+        {
+          "name": "RevokeLateralLink",
+          "input": "vb.LateralLinkReq",
+          "output": "vb.Ack",
+          "optional": true
+        },
+        {
+          "name": "ListLateralLinks",
+          "input": "vb.ListLateralLinksReq",
+          "output": "vb.LateralLinkList",
+          "optional": true
+        },
+        {
+          "name": "GetLateralTask",
+          "input": "vb.LateralLinkReq",
+          "output": "vb.LateralTaskRsp",
+          "optional": true
+        },
+        {
+          "name": "HostExec",
+          "input": "vb.HostExecReq",
+          "output": "vb.HostExecRsp",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "vb.PtyWorkerService",
+      "kind": "pty",
+      "spec": "pty/v1",
+      "methods": [
+        {
+          "name": "GetStatus",
+          "input": "vb.Empty",
+          "output": "vb.WorkerStatus"
+        },
+        {
+          "name": "CreateSession",
+          "input": "vb.CreateSessionReq",
+          "output": "vb.CreateSessionRsp"
+        },
+        {
+          "name": "CloseSession",
+          "input": "vb.SessionIdReq",
+          "output": "vb.Ack"
+        }
+      ]
+    },
+    {
+      "name": "vb.FileWorkerService",
+      "kind": "file",
+      "spec": "file/v1",
+      "methods": [
+        {
+          "name": "PutObject",
+          "input": "vb.PutChunk",
+          "output": "vb.ObjectInfoMsg",
+          "client_streaming": true
+        },
+        {
+          "name": "GetObject",
+          "input": "vb.GetObjectReq",
+          "output": "vb.GetChunk",
+          "server_streaming": true
+        },
+        {
+          "name": "StatObject",
+          "input": "vb.StatObjectReq",
+          "output": "vb.ObjectInfoMsg"
+        },
+        {
+          "name": "DeleteObject",
+          "input": "vb.DeleteObjectReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "ListObjects",
+          "input": "vb.ListObjectsReq",
+          "output": "vb.ObjectListRsp"
+        },
+        {
+          "name": "GetPluginMeta",
+          "input": "vb.GetPluginMetaReq",
+          "output": "vb.PluginMetaMsg"
+        },
+        {
+          "name": "ListFileMeta",
+          "input": "vb.ListFileMetaReq",
+          "output": "vb.ListFileMetaRsp"
+        },
+        {
+          "name": "DeleteFileMeta",
+          "input": "vb.DeleteFileMetaReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "RegisterFileMeta",
+          "input": "vb.RegisterFileMetaReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "GrantTransfer",
+          "input": "vb.GrantTransferReq",
+          "output": "vb.GrantTransferRsp"
+        },
+        {
+          "name": "GrantOperatorAccess",
+          "input": "vb.GrantOperatorAccessReq",
+          "output": "vb.GrantOperatorAccessRsp"
+        },
+        {
+          "name": "GrantCurlUpload",
+          "input": "vb.GrantCurlUploadReq",
+          "output": "vb.GrantCurlUploadRsp",
+          "optional": true
+        },
+        {
+          "name": "ListCurlUploads",
+          "input": "vb.ListCurlUploadsReq",
+          "output": "vb.ListCurlUploadsRsp",
+          "optional": true
+        },
+        {
+          "name": "RevokeCurlUpload",
+          "input": "vb.RevokeCurlUploadReq",
+          "output": "vb.Ack",
+          "optional": true
+        },
+        {
+          "name": "PutCredential",
+          "input": "vb.PutCredentialReq",
+          "output": "vb.CredentialAck",
+          "optional": true
+        },
+        {
+          "name": "ListCredentials",
+          "input": "vb.ListCredentialsReq",
+          "output": "vb.CredentialList",
+          "optional": true
+        },
+        {
+          "name": "GetCredential",
+          "input": "vb.GetCredentialReq",
+          "output": "vb.CredentialSecretRsp",
+          "optional": true
+        },
+        {
+          "name": "DelCredential",
+          "input": "vb.DelCredentialReq",
+          "output": "vb.Ack",
+          "optional": true
+        },
+        {
+          "name": "ProcessPlugin",
+          "input": "vb.ProcessPluginReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "GetStatus",
+          "input": "vb.Empty",
+          "output": "vb.WorkerStatus"
+        }
+      ]
+    },
+    {
+      "name": "vb.NcWorkerService",
+      "kind": "nc",
+      "spec": "nc/v1",
+      "methods": [
+        {
+          "name": "GetStatus",
+          "input": "vb.Empty",
+          "output": "vb.WorkerStatus"
+        },
+        {
+          "name": "ListHosts",
+          "input": "vb.ListNcHostsReq",
+          "output": "vb.ListNcHostsRsp"
+        },
+        {
+          "name": "SetHostRemark",
+          "input": "vb.NcHostRemarkReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "CloseHost",
+          "input": "vb.NcHostIdReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "RemoveHost",
+          "input": "vb.NcHostIdReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "CreateOperatorSession",
+          "input": "vb.CreateNcSessionReq",
+          "output": "vb.CreateNcSessionRsp"
+        },
+        {
+          "name": "ReleaseOperatorSession",
+          "input": "vb.ReleaseNcSessionReq",
+          "output": "vb.Ack",
+          "optional": true
+        },
+        {
+          "name": "CreateAccessCredential",
+          "input": "vb.CreateNcCredentialReq",
+          "output": "vb.CreateNcCredentialRsp",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "vb.ProxyWorkerService",
+      "kind": "proxy",
+      "spec": "proxy/v1",
+      "methods": [
+        {
+          "name": "GetStatus",
+          "input": "vb.Empty",
+          "output": "vb.WorkerStatus"
+        },
+        {
+          "name": "CreateForward",
+          "input": "vb.CreateForwardReq",
+          "output": "vb.CreateForwardRsp"
+        },
+        {
+          "name": "CloseForward",
+          "input": "vb.ForwardIdReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "RemoveForward",
+          "input": "vb.ForwardIdReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "ListForwards",
+          "input": "vb.ListForwardsReq",
+          "output": "vb.ListForwardsRsp"
+        },
+        {
+          "name": "SetForwardRemark",
+          "input": "vb.SetForwardRemarkReq",
+          "output": "vb.Ack"
+        },
+        {
+          "name": "GetForwardTask",
+          "input": "vb.ForwardIdReq",
+          "output": "vb.ForwardTaskRsp"
+        },
+        {
+          "name": "GetClientKey",
+          "input": "vb.ForwardIdReq",
+          "output": "vb.ClientKeyRsp",
+          "optional": true
+        },
+        {
+          "name": "ProbePort",
+          "input": "vb.ProbePortReq",
+          "output": "vb.ProbePortRsp",
+          "optional": true
+        },
+        {
+          "name": "ProbeForwardTarget",
+          "input": "vb.ProbeForwardReq",
+          "output": "vb.ProbeForwardRsp",
+          "optional": true
+        },
+        {
+          "name": "CreateUpstreamLink",
+          "input": "vb.CreateUpstreamLinkReq",
+          "output": "vb.UpstreamLinkRsp",
+          "optional": true
+        },
+        {
+          "name": "ListUpstreamLinks",
+          "input": "vb.Empty",
+          "output": "vb.ListUpstreamLinksRsp",
+          "optional": true
+        },
+        {
+          "name": "RemoveUpstreamLink",
+          "input": "vb.UpstreamLinkIdReq",
+          "output": "vb.Ack",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

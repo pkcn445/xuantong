@@ -1,0 +1,21 @@
+{
+  "pluginname": "hostinfo",
+  "filetype": "bof",
+  "category": "other",
+  "executor": "bof",
+  "version": "1.0",
+  "author": "operator",
+  "descript": "打印后门主机信息（用户/计算机/PID/会话/管道名），验证主机信息类 Beacon API；selftest=1 时自检截图、键击与回调注册/拦截链路",
+  "arch": "x64",
+  "entry": "go",
+  "binary": "main.o",
+  "args": [
+    {
+      "name": "selftest",
+      "type": "i",
+      "required": false,
+      "default": 0,
+      "desc": "置 1 时额外发出内嵌 PNG（截图回调），并注册/注销键击回调，验证拦截与注销后恢复"
+    }
+  ]
+}

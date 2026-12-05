@@ -1,0 +1,86 @@
+{
+  "id": "privesc-check",
+  "name": "提权面梳理",
+  "category": "privesc",
+  "risk": "safe",
+  "targets": "host",
+  "description": "只读排查提权面：当前权限、补丁级别、服务路径与自启动、SUID/capabilities、计划任务、可写目录、sudo 配置。",
+  "when_to_use": "拿到低权限入口后、决定是否本地提权前；输出「疑似可提权点」清单供人工确认利用方式。",
+  "requires": ["host.cmd"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "受控主机标识" }
+  },
+  "steps": [
+    {
+      "id": "privileges",
+      "title": "当前权限与令牌特权",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "whoami /priv & whoami /groups",
+        "linux": "sudo -n -l 2>&1 | head -30; echo ---; id"
+      }
+    },
+    {
+      "id": "patchlevel",
+      "title": "系统与补丁级别",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "wmic qfe get HotFixID,InstalledOn 2>nul & wmic os get version,csdversion 2>nul",
+        "linux": "uname -a; echo ---; cat /etc/os-release 2>/dev/null | head -4"
+      }
+    },
+    {
+      "id": "services",
+      "title": "服务路径与运行账户",
+      "type": "cmd",
+      "timeout_seconds": 180,
+      "command": {
+        "windows": "wmic service get name,displayname,pathname,startmode,startname 2>nul | findstr /i \"auto\"",
+        "linux": "systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -40"
+      }
+    },
+    {
+      "id": "weakperms",
+      "title": "SUID / 服务路径可疑项",
+      "type": "cmd",
+      "timeout_seconds": 180,
+      "command": {
+        "windows": "wmic service get pathname 2>nul | findstr /V /C:\"C:\\Windows\\System32\"",
+        "linux": "find / -perm -4000 -type f 2>/dev/null | head -30; echo ---; getcap -r / 2>/dev/null | head -20"
+      }
+    },
+    {
+      "id": "scheduled",
+      "title": "计划任务与 cron",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "schtasks /query /fo csv /nh 2>nul",
+        "linux": "cat /etc/crontab 2>/dev/null; echo ---; ls -la /etc/cron.d /etc/cron.daily /etc/cron.hourly 2>/dev/null | head -30; echo ---; crontab -l 2>/dev/null"
+      }
+    },
+    {
+      "id": "writable",
+      "title": "可写目录",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "dir /a \"%ProgramData%\" 2>nul & dir /a \"%TEMP%\" 2>nul & echo %PATH%",
+        "linux": "find / -maxdepth 3 -writable -type d 2>/dev/null | grep -vE \"^/(proc|sys|dev|run)\" | head -30"
+      }
+    },
+    {
+      "id": "sudoconf",
+      "title": "sudo 与组配置（Linux）",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "net localgroup administrators & net localgroup \"Remote Desktop Users\"",
+        "linux": "cat /etc/sudoers 2>/dev/null | grep -v \"^#\" | head -20; echo ---; ls -la /etc/sudoers.d 2>/dev/null"
+      }
+    }
+  ],
+  "report_hint": "列出疑似提权点：服务未加引号路径/可写服务二进制、SUID 异常项、capabilities、可写计划任务、sudo 免密项、补丁缺失；每项给出证据与建议验证方式（不直接执行利用）。"
+}

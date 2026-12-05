@@ -1,0 +1,3 @@
+== 9.2 bucket dir ==
+drwx------ 2 root root 4096 Nov 28 09:04 /opt/xtrel/deploy/fileworker/data/cred
+700 /opt/xtrel/deploy/fileworker/data/cred

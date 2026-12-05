@@ -1,0 +1,28 @@
+== enable mcp ==
+{"code":200,"message":"MCP 服务已开启！"}mcp key len=16
+== tools/list ==
+tool_count 111
+file.cred tools ['file.cred.list', 'file.cred.put', 'file.cred.del']
+old host.lateral.cred tools []
+== file.cred.list ==
+isError None
+{"data":[{"id":"1151b9a28fd8e4550da6cf6baa89d5a6","username":"lab-ssh-user","kind":"sshkey","remark":"lab SSH 私钥","created_by":"admin","created_at":1795854654,"last_used_at":1795854867,"use_count":1},{"id":"34b63c718c77aefd8e6ecb3b32aacf3c","username":"lab-hash-user","kind":"hash","remark":"lab NTLM 哈希","created_by":"admin","created_at":1795854651,"last_used_at":1795854867,"use_count":1},{"id":"675b9c37b8cfd42c812379cce06bf9f1","username":"192.168.124.47\\Administrator","kind":"pw","remark":"lab
+== file.cred.put (dangerous -> approval) ==
+approval_id=9da1d8b1-5cd9-49f5-a02e-fe8303423d36
+== approval list (masked args) ==
+id 9da1d8b1-5cd9-49f5-a02e-fe8303423d36 op file.cred.put status pending
+args {"file_node": "xuantong-file", "kind": "pw", "remark": "MCP 审批录入", "secret": "<已掩码>", "username": "mcp-cred-user"}
+args_exec {"file_node": "xuantong-file", "kind": "pw", "remark": "MCP 审批录入", "secret": "<已掩码>", "username": "mcp-cred-user"}
+^ MATCH TARGET
+== approve ==
+{"code":200,"data":{"id":"9da1d8b1-5cd9-49f5-a02e-fe8303423d36","message":"","status":"approved"},"message":"处理成功！"}== credentials after approval ==
+4dd551c47c61be71e53b98d472c71bf9 mcp-cred-user pw MCP 审批录入 None
+1151b9a28fd8e4550da6cf6baa89d5a6 lab-ssh-user sshkey lab SSH 私钥 1
+34b63c718c77aefd8e6ecb3b32aacf3c lab-hash-user hash lab NTLM 哈希 1
+675b9c37b8cfd42c812379cce06bf9f1 192.168.124.47\Administrator pw lab ws2012 管理员 2
+raw list:
+{"code":200,"data":[{"id":"4dd551c47c61be71e53b98d472c71bf9","username":"mcp-cred-user","kind":"pw","remark":"MCP 审批录入","created_by":"admin","created_at":1795856494},{"id":"1151b9a28fd8e4550da6cf6baa89d5a6","username":"lab-ssh-user","kind":"sshkey","remark":"lab SSH 私钥","created_by":"admin","created_at":1795854654,"last_used_at":1795854867,"use_count":1},{"id":"34b63c718c77aefd8e6ecb3b32aacf3c","username":"lab-hash-user","kind":"hash","remark":"lab NTLM 哈希","created_by":"admin","created_at":1795854651,"last_used_at":1795854867,"use_count":1},{"id":"675b9c37b8cfd42c812379cce06bf9f1","username":"192.168.124.47\\Administrator","kind":"pw","remark":"lab ws2012 管理员","created_by":"admin","created_at":1795854648,"last_used_at":1795856455,"use_count":2}],"message":"获取数�== verify stored secret digest ==
+mcp cred id=4dd551c47c61be71e53b98d472c71bf9
+ok=true username="mcp-cred-user" kind="pw" secret_len=11 secret_sha256=bb7527ac8485fe805c58c1e67815ac224919793678801eaa8f9c7e1ddf12c60b
+expected real   sha256=ef0833d1bdd4e01456f6cc9e050e185018c589eb140f7f636c9b6e96c7493719
+expected masked sha256=bb7527ac8485fe805c58c1e67815ac224919793678801eaa8f9c7e1ddf12c60b

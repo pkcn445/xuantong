@@ -1,0 +1,280 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createStore } from 'vuex'
+
+// mock 接口层：断言凭据本的读取、保存与删除调用
+const listSync = vi.fn()
+const listFiles = vi.fn()
+const listPlugins = vi.fn()
+const listPluginCategories = vi.fn()
+const listTrojans = vi.fn()
+const listCredentials = vi.fn()
+const getCredentialSecret = vi.fn()
+const saveCredential = vi.fn()
+const deleteCredential = vi.fn()
+const listCurlKeys = vi.fn()
+
+vi.mock('@/api/files', () => ({
+  listSync: (...a) => listSync(...a),
+  listFiles: (...a) => listFiles(...a),
+  listPlugins: (...a) => listPlugins(...a),
+  listPluginCategories: (...a) => listPluginCategories(...a),
+  listTrojans: (...a) => listTrojans(...a),
+  deleteSync: vi.fn(),
+  deleteFile: vi.fn(),
+  deletePlugin: vi.fn(),
+  deleteTrojan: vi.fn(),
+  download: vi.fn(),
+  uploadPlugin: vi.fn(),
+  uploadStoredFile: vi.fn(),
+  createCurlKey: vi.fn(),
+  listCurlKeys: (...a) => listCurlKeys(...a),
+  revokeCurlKey: vi.fn(),
+  listCredentials: (...a) => listCredentials(...a),
+  getCredentialSecret: (...a) => getCredentialSecret(...a),
+  saveCredential: (...a) => saveCredential(...a),
+  deleteCredential: (...a) => deleteCredential(...a)
+}))
+
+import FileManage from '../index.vue'
+
+const fileNode = {
+  id: 'file-a',
+  name: 'file-a',
+  kind: 'file',
+  online: true,
+  spec: 'file/v1',
+  buckets: []
+}
+
+function makeStore(permissions = ['host:danger']) {
+  return createStore({
+    state: {
+      mobile: false,
+      tablet: false,
+      user: { name: 'admin', permissions },
+      workers: [fileNode]
+    },
+    getters: {
+      hasPerm: (s) => (key) => !key || s.user.permissions.includes(key),
+      workerById: (s) => (id) => s.workers.find((w) => w.id === id) || null,
+      fileNodes: (s) => s.workers.filter((w) => w.kind === 'file')
+    },
+    actions: {
+      ensureWorkers: (ctx) => ctx.state.workers
+    }
+  })
+}
+
+async function mountPage(permissions = ['host:danger']) {
+  const wrapper = mount(FileManage, {
+    global: {
+      plugins: [makeStore(permissions)],
+      mocks: {
+        $message: vi.fn(),
+        $confirm: vi.fn(() => Promise.resolve()),
+        $route: { query: {} }
+      }
+    }
+  })
+  await wrapper.vm.$nextTick()
+  wrapper.vm.workerId = 'file-a'
+  await wrapper.vm.loadCredentials()
+  await wrapper.vm.$nextTick()
+  return wrapper
+}
+
+// openCred 切到凭据本页签并等待表格渲染（该页签是懒加载的）。
+async function openCred(wrapper) {
+  wrapper.vm.activeTab = 'cred'
+  await wrapper.vm.$nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await wrapper.vm.$nextTick()
+}
+
+const credRow = {
+  id: 'c1',
+  username: 'dom\\ops',
+  kind: 'pw',
+  remark: '域管',
+  created_by: 'admin',
+  use_count: 2,
+  last_used_at: 1760000000
+}
+
+describe('文件管理页的凭据本', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listSync.mockResolvedValue([])
+    listFiles.mockResolvedValue([])
+    listPlugins.mockResolvedValue([])
+    listPluginCategories.mockResolvedValue([])
+    listTrojans.mockResolvedValue([])
+    listCurlKeys.mockResolvedValue([])
+    listCredentials.mockResolvedValue([credRow])
+  })
+
+  it('列出凭据元数据且不含明文', async () => {
+    const w = await mountPage()
+    expect(listCredentials).toHaveBeenCalledWith('file-a')
+    expect(w.vm.credentials).toHaveLength(1)
+    expect(w.vm.credentials[0].username).toBe('dom\\ops')
+    // 明文列不存在：凭据材料只以密文落节点，列表不携带。
+    expect(Object.keys(w.vm.credentials[0])).not.toContain('secret')
+  })
+
+  it('凭据本独立成页签，不提供下载与批量下载入口', async () => {
+    const w = await mountPage()
+    await openCred(w)
+    const pane = w.find('#pane-cred')
+    expect(pane.find('table').exists()).toBe(true)
+    expect(pane.html()).not.toContain('批量下载')
+  })
+
+  it('页面按「文件对象 / curl 上传凭证 / 凭据本」三个页签分区', async () => {
+    const w = await mountPage()
+    const labels = w.findAll('.el-tabs__item').map((t) => t.text())
+    expect(labels).toEqual(['文件对象', 'curl 上传凭证', '凭据本'])
+    // 文件管理节点在页头工具条：三个页签共用同一份选择。
+    expect(w.find('.page-head .node-select').exists()).toBe(true)
+  })
+
+  it('对象分区的切换项里没有凭据本（凭据本是独立页签）', async () => {
+    const w = await mountPage()
+    const buckets = w.findAll('.el-radio-button').map((b) => b.text())
+    expect(buckets).toEqual(['回传文件', '文件存储', '插件', '后门产物'])
+  })
+
+  it('提交后清空输入框的明文', async () => {
+    const w = await mountPage()
+    saveCredential.mockResolvedValue({ data: { id: 'c2' } })
+    w.vm.credForm = { id: '', username: 'dom\\ops', kind: 'pw', secret: 's3cret', remark: '' }
+    await w.vm.submitCredential()
+    expect(saveCredential).toHaveBeenCalledWith({
+      fileworker: 'file-a', id: '', username: 'dom\\ops', kind: 'pw', secret: 's3cret', remark: ''
+    })
+    expect(w.vm.credForm.secret).toBe('')
+  })
+
+  it('sshkey 类型切换为多行私钥输入', async () => {
+    const w = await mountPage()
+    w.vm.openCredentialDialog()
+    await w.vm.$nextTick()
+    // 私钥形态用多行文本域承载（PEM 换行不能被压成一行）。
+    w.vm.credForm.kind = 'sshkey'
+    await w.vm.$nextTick()
+    expect(w.vm.credForm.kind).toBe('sshkey')
+    // 弹窗内容 teleport 到 body，从文档里找多行输入框。
+    const areas = document.body.querySelectorAll('textarea')
+    expect(areas.length).toBeGreaterThan(0)
+    w.vm.credDialog = false
+    await w.vm.$nextTick()
+  })
+
+  it('缺少危险操作档时不提供新增入口', async () => {
+    const w = await mountPage(['file:view'])
+    expect(w.vm.canCredOp).toBe(false)
+    expect(w.vm.canCredDanger).toBe(false)
+  })
+
+  it('删除走凭据 id', async () => {
+    const w = await mountPage()
+    deleteCredential.mockResolvedValue({})
+    await w.vm.removeCredential(credRow)
+    expect(deleteCredential).toHaveBeenCalledWith('c1', 'file-a')
+  })
+
+  it('凭据本页签不展示文件名列', async () => {
+    const w = await mountPage()
+    await openCred(w)
+    const headers = w.findAll('#pane-cred th').map((th) => th.text())
+    expect(headers).not.toContain('文件名')
+    expect(headers).toContain('凭据材料')
+  })
+
+  it('按需取回明文并渲染，再次点击隐藏', async () => {
+    getCredentialSecret.mockResolvedValue({ id: 'c1', username: 'dom\\ops', kind: 'pw', secret: 's3cret' })
+    const w = await mountPage()
+    await openCred(w)
+    await w.vm.toggleCredentialSecret(credRow)
+    expect(getCredentialSecret).toHaveBeenCalledWith('file-a', 'c1')
+    expect(w.vm.credSecrets.c1).toBe('s3cret')
+    await w.vm.$nextTick()
+    expect(w.html()).toContain('s3cret')
+    // 再点一次收起明文。
+    await w.vm.toggleCredentialSecret(credRow)
+    expect(w.vm.credSecrets.c1).toBeUndefined()
+  })
+
+  it('重新加载列表即清空已取回的明文', async () => {
+    getCredentialSecret.mockResolvedValue({ id: 'c1', secret: 's3cret' })
+    const w = await mountPage()
+    await w.vm.toggleCredentialSecret(credRow)
+    expect(w.vm.credSecrets.c1).toBe('s3cret')
+    await w.vm.loadCredentials()
+    expect(w.vm.credSecrets).toEqual({})
+  })
+})
+
+describe('文件管理页的插件分类', () => {
+  const pluginRows = [
+    {
+      id: 'p1', kind: 'plugin', name: 'dump', filename: 'dump.zip', filetype: 'bof',
+      category: 'credential_access', categoryLabel: '凭据获取', isBof: true, isElf: false, isPe: false,
+      arch: 'x64', entry: 'go', argCount: 0, version: '1.0', timeText: '-'
+    },
+    {
+      id: 'p2', kind: 'plugin', name: 'socks', filename: 'socks.zip', filetype: 'bof',
+      category: 'proxy', categoryLabel: '代理', isBof: true, isElf: false, isPe: false,
+      arch: 'x64', entry: 'go', argCount: 0, version: '1.0', timeText: '-'
+    }
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listSync.mockResolvedValue([])
+    listFiles.mockResolvedValue([])
+    listPluginCategories.mockResolvedValue([])
+    listTrojans.mockResolvedValue([])
+    listCredentials.mockResolvedValue([])
+    listPlugins.mockResolvedValue(pluginRows)
+  })
+
+  it('插件分区展示分类列并可按分类筛选', async () => {
+    const w = await mountPage()
+    w.vm.bucket = 'plugin'
+    await w.vm.loadCurrent()
+    await w.vm.$nextTick()
+    expect(w.vm.filtered).toHaveLength(2)
+    const headers = w.findAll('#pane-objects th').map((th) => th.text())
+    expect(headers).toContain('分类')
+
+    w.vm.pluginCategory = 'credential_access'
+    await w.vm.$nextTick()
+    expect(w.vm.filtered.map((p) => p.id)).toEqual(['p1'])
+    expect(w.vm.pluginCategoryCount('credential_access')).toBe(1)
+    expect(w.vm.pluginCategoryCount('proxy')).toBe(1)
+    // 分类中文名优先用后端回带的 label。
+    expect(w.vm.pluginCategoryLabelOf(pluginRows[0])).toBe('凭据获取')
+  })
+
+  it('分类筛选与关键字过滤叠加', async () => {
+    const w = await mountPage()
+    w.vm.bucket = 'plugin'
+    await w.vm.loadCurrent()
+    w.vm.pluginCategory = 'proxy'
+    w.vm.keyword = 'socks'
+    await w.vm.$nextTick()
+    expect(w.vm.filtered.map((p) => p.id)).toEqual(['p2'])
+    w.vm.keyword = 'dump'
+    await w.vm.$nextTick()
+    expect(w.vm.filtered).toHaveLength(0)
+  })
+
+  it('切换文件节点时分类筛选回到全部', async () => {
+    const w = await mountPage()
+    w.vm.pluginCategory = 'proxy'
+    w.vm.onWorkerChange()
+    expect(w.vm.pluginCategory).toBe('all')
+  })
+})

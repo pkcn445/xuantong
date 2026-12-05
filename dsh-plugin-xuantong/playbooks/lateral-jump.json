@@ -1,0 +1,84 @@
+{
+  "id": "lateral-jump",
+  "name": "横向投递",
+  "category": "lateral",
+  "risk": "dangerous",
+  "targets": "host",
+  "description": "以一台在线主机为父级，用 host.lateral.exec 向目标投递叶子载荷并建链（psexec/SMB 或 ssh/TCP），随后轮询链路状态。危险操作，需人工审批。",
+  "when_to_use": "已拿到父级主机权限与可用凭据、要打穿到下一台内网主机时。",
+  "requires": ["host.detail", "host.lateral.exec", "host.lateral.list"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "父级主机标识（必须在线且 caps 含 lateral_parent_v1）" },
+    "target_host": { "type": "string", "required": true, "description": "目标 IP 或主机名" },
+    "technique": {
+      "type": "enum",
+      "enum": ["psexec", "ssh"],
+      "default": "psexec",
+      "description": "投递技术：Windows 用 psexec（配 smb），Linux 用 ssh（配 tcp）"
+    },
+    "transport": {
+      "type": "enum",
+      "enum": ["smb", "tcp"],
+      "default": "smb",
+      "description": "传输：psexec 配 smb、ssh 配 tcp"
+    },
+    "direction": {
+      "type": "enum",
+      "enum": ["bind", "reverse"],
+      "default": "bind",
+      "description": "链路方向"
+    },
+    "username": { "type": "string", "required": false, "description": "凭据用户名（cred_kind=pw 时）" },
+    "password": { "type": "string", "required": false, "description": "凭据口令（即用即弃，结果与报告里打码）" },
+    "cred_ref": { "type": "string", "required": false, "description": "平台凭据本记录 id（与 username/password 二选一）" },
+    "os": { "type": "string", "required": false, "description": "叶子目标系统：windows / linux（缺省取父级）" },
+    "pipe_name": { "type": "string", "required": false, "description": "SMB 管道名（transport=smb 时必填，缺省自动随机）" },
+    "port": { "type": "integer", "required": false, "description": "TCP 端口（transport=tcp 时必填）" },
+    "remark": { "type": "string", "required": false, "description": "链路备注（可空）" }
+  },
+  "steps": [
+    {
+      "id": "parent",
+      "title": "校验父级主机",
+      "type": "tool",
+      "tool": "host.detail",
+      "args": { "host_id": "$host_id" },
+      "timeout_seconds": 30
+    },
+    {
+      "id": "exec",
+      "title": "一键横向投递（需审批）",
+      "type": "tool",
+      "tool": "host.lateral.exec",
+      "risk": "dangerous",
+      "timeout_seconds": 300,
+      "args": {
+        "parent_host_id": "$host_id",
+        "technique": "$technique",
+        "transport": "$transport",
+        "direction": "$direction",
+        "target_host": "$target_host",
+        "pipe_name": "$pipe_name",
+        "port": "$port",
+        "os": "$os",
+        "remark": "$remark",
+        "cred_kind": "pw",
+        "username": "$username",
+        "password": "$password",
+        "cred_ref": "$cred_ref"
+      }
+    },
+    {
+      "id": "wait",
+      "title": "等待链路生效",
+      "type": "poll",
+      "tool": "host.lateral.list",
+      "args": { "parent_host_id": "$host_id" },
+      "until_contains": "$target_host",
+      "timeout_seconds": 180,
+      "interval_seconds": 5,
+      "on_error": "continue"
+    }
+  ],
+  "report_hint": "汇报投递技术/传输/方向、目标地址、链路 id 与状态、叶子主机是否接入（host.list 是否出现新主机）；未接入时说明卡点（SMB 会话、管道、凭据或目标防护）。"
+}

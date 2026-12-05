@@ -1,0 +1,58 @@
+# 构建产物（可用 ./build.sh 或 mise run build-* 重新生成）
+# build/tools/ 与 build/docker/ 是入库的构建素材，不在此列
+build/dist/
+logs/
+
+# 前端依赖与构建缓存
+web-client/node_modules/
+web-client/dist/
+web-client/.vite/
+web-client/.env.*.local
+web-client/*.log
+# 内嵌进 master 二进制的前端产物：构建脚本同步到 internal/master/webui/dist，
+# 仓库里只保留占位文件（保证不构建前端也能编译）。
+internal/master/webui/dist/*
+!internal/master/webui/dist/.gitkeep
+# 本地 npm 缓存（沙箱内安装依赖时落在这里，不入库）
+.npm-cache/
+web-client/.npm-cache/
+
+# 运行时数据（删库重启即可重建）
+*.db
+*.db-shm
+*.db-wal
+.routes*.txt
+install.lock
+data/
+Config/certs/
+Config/console-certs/
+
+# master 配置与初始口令引导文件含真实密钥/口令：运行时生成（--init / 首启引导），
+# 绝不入库。仓库只保留 Config/master.json.example 占位模板。
+Config/master.json
+Config/master.json.bak
+Config/admin_bootstrap.txt
+
+# Docker 部署本地覆盖（对外地址等；模板见 build/docker/.env.example）
+build/docker/.env
+
+# worker 本地配置与接入密钥（运行时生成，含密钥，不入库）
+http_bind_worker.json
+websocket_bind_worker.json
+pty_worker.json
+fileworker.json
+nc_worker.json
+proxy_worker.json
+c2worker.json      # 旧版名：http_bind_worker 首启时自动更名迁移
+key.txt
+# SDK 节点的本地配置（运行时生成，含密钥，不入库）
+*_sdk.json
+
+# 发布包配置模板（build/release/configs/*.json，无密钥）是打包输入，必须入库。
+# 上面的 worker 同名规则是按文件名全局匹配的，会把它们一并忽略，故在此显式收回。
+!build/release/configs/
+!build/release/configs/*.json
+
+# 本地临时工作目录（含 SSH 私钥、构建缓存、调试脚本与截图）：绝不入库。
+.dsh-tmp/
+tools_scratch/

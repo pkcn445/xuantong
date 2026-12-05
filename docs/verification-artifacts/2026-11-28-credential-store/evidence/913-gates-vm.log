@@ -1,0 +1,131 @@
+===== go version =====
+go version go1.27.4 linux/amd64
+===== go test ./... =====
+?   	xuantong/cmd/fileworker	[no test files]
+?   	xuantong/cmd/http_bind_worker	[no test files]
+?   	xuantong/cmd/master	[no test files]
+?   	xuantong/cmd/nc_worker	[no test files]
+?   	xuantong/cmd/proxy_worker	[no test files]
+?   	xuantong/cmd/pty_worker	[no test files]
+ok  	xuantong/internal/fileworker	0.039s
+ok  	xuantong/internal/fileworker/api	0.334s
+ok  	xuantong/internal/fileworker/beaconapi	1.217s
+ok  	xuantong/internal/fileworker/credential	0.094s
+ok  	xuantong/internal/fileworker/curlapi	0.194s
+ok  	xuantong/internal/fileworker/localcfg	0.049s
+ok  	xuantong/internal/fileworker/meta	0.061s
+ok  	xuantong/internal/fileworker/rpcserver	0.818s
+ok  	xuantong/internal/fileworker/storage	0.017s
+?   	xuantong/internal/fileworker/storage/local	[no test files]
+ok  	xuantong/internal/fileworker/tempgc	2.122s
+ok  	xuantong/internal/fileworker/transfer	0.022s
+ok  	xuantong/internal/httpworker	0.822s
+ok  	xuantong/internal/httpworker/builder	21.822s
+ok  	xuantong/internal/httpworker/hostmgr	0.039s
+ok  	xuantong/internal/httpworker/httplisten	6.600s
+ok  	xuantong/internal/httpworker/lateral	0.051s
+ok  	xuantong/internal/httpworker/localcfg	0.051s
+ok  	xuantong/internal/httpworker/profilekey	0.122s
+ok  	xuantong/internal/httpworker/rpcserver	2.252s
+?   	xuantong/internal/httpworker/transport	[no test files]
+ok  	xuantong/internal/master	1.356s
+ok  	xuantong/internal/master/api	40.593s
+ok  	xuantong/internal/master/deploy	21.873s
+?   	xuantong/internal/master/live	[no test files]
+ok  	xuantong/internal/master/mcp	0.449s
+ok  	xuantong/internal/master/registry	0.815s
+ok  	xuantong/internal/master/termrelay	1.293s
+ok  	xuantong/internal/master/webui	0.011s
+?   	xuantong/internal/ncworker	[no test files]
+ok  	xuantong/internal/ncworker/hub	1.810s
+ok  	xuantong/internal/ncworker/localcfg	0.020s
+ok  	xuantong/internal/ncworker/rpcserver	0.572s
+?   	xuantong/internal/proxyworker	[no test files]
+ok  	xuantong/internal/proxyworker/forward	0.340s
+ok  	xuantong/internal/proxyworker/localcfg	0.030s
+?   	xuantong/internal/proxyworker/rpcserver	[no test files]
+?   	xuantong/internal/ptyworker	[no test files]
+ok  	xuantong/internal/ptyworker/localcfg	0.029s
+2026/11/28 09:07:40 木马端 superterminal 数据读取错误: read tcp 127.0.0.1:45401->127.0.0.1:39614: use of closed network connection
+2026/11/28 09:07:40 木马端 superterminal 数据读取错误: read tcp 127.0.0.1:43125->127.0.0.1:39658: use of closed network connection
+2026/11/28 09:07:40 木马端 superterminal 数据读取错误: read tcp 127.0.0.1:40117->127.0.0.1:35984: use of closed network connection
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+--- FAIL: TestCipherV3CapabilityFrameEnablesAuthenticatedFormat (0.00s)
+    cipher_test.go:177: 能力声明后回帧应是认证加密格式：5ffee5200db6e48d0ccd
+2026/11/28 09:07:40 木马端 superterminal 数据读取错误: read tcp 127.0.0.1:33805->127.0.0.1:59068: use of closed network connection
+--- FAIL: TestCipherV3CapabilityFrameNotEchoedAsInput (0.00s)
+    cipher_test.go:217: 回帧解密失败
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 终端会话凭证已被使用或已失效，拒绝连接： 8f60396f-7dba-45a1-ace8-033f31c06960
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+2026/11/28 09:07:40 终端会话不存在、已过期或凭证无效
+2026/11/28 09:07:40 木马端 superterminal 退出: websocket: close 1006 (abnormal closure): unexpected EOF
+FAIL
+FAIL	xuantong/internal/ptyworker/pty	0.602s
+ok  	xuantong/internal/ptyworker/rpcserver	0.343s
+?   	xuantong/internal/testutil	[no test files]
+ok  	xuantong/pkg/auth	0.895s
+ok  	xuantong/pkg/beacondp	0.027s
+ok  	xuantong/pkg/beaconprofile	0.018s
+ok  	xuantong/pkg/config	0.034s
+ok  	xuantong/pkg/controlgin	0.013s
+ok  	xuantong/pkg/crypto	0.012s
+ok  	xuantong/pkg/httplimit	0.017s
+ok  	xuantong/pkg/model	1.104s
+?   	xuantong/pkg/perm	[no test files]
+ok  	xuantong/pkg/processlist	0.013s
+ok  	xuantong/pkg/taskredact	0.008s
+FAIL
+GO_TEST_EXIT=1 elapsed=169s
+===== sdk make check =====
+go run ./cmd/fmtcheck
+gofmt 检查通过
+go vet xuantong/sdk/beaconcrypto xuantong/sdk/cmd/fmtcheck xuantong/sdk/cmd/pluginbuild xuantong/sdk/cmd/specgen xuantong/sdk/cmd/workercheck xuantong/sdk/conformance xuantong/sdk/examples/listener-tcp xuantong/sdk/examples/plugin-elf/hostinfo xuantong/sdk/fileworker xuantong/sdk/internal/node xuantong/sdk/lateral xuantong/sdk/listenerworker xuantong/sdk/ncworker xuantong/sdk/pluginsdk xuantong/sdk/proto xuantong/sdk/proxyworker xuantong/sdk/ptyworker xuantong/sdk/routes xuantong/sdk/rpc xuantong/sdk/rpcclient xuantong/sdk/safedog xuantong/sdk/sysinfo xuantong/sdk/util xuantong/sdk/workersdk
+go vet -unsafeptr=false ./bof/
+go test ./...
+ok  	xuantong/sdk/beaconcrypto	0.081s
+ok  	xuantong/sdk/bof	0.033s
+?   	xuantong/sdk/cmd/fmtcheck	[no test files]
+?   	xuantong/sdk/cmd/pluginbuild	[no test files]
+?   	xuantong/sdk/cmd/specgen	[no test files]
+?   	xuantong/sdk/cmd/workercheck	[no test files]
+--- FAIL: TestManifestMatchesProto (0.02s)
+    contract_test.go:33: ../spec/rpc-manifest.json 与 proto 描述符不一致，请执行 `go run ./cmd/specgen` 重新生成
+FAIL
+FAIL	xuantong/sdk/conformance	0.446s
+?   	xuantong/sdk/examples/listener-tcp	[no test files]
+?   	xuantong/sdk/examples/plugin-elf/hostinfo	[no test files]
+ok  	xuantong/sdk/fileworker	0.427s
+ok  	xuantong/sdk/internal/node	0.337s
+ok  	xuantong/sdk/lateral	3.081s
+ok  	xuantong/sdk/listenerworker	0.445s
+ok  	xuantong/sdk/ncworker	0.393s
+ok  	xuantong/sdk/pluginsdk	0.060s
+ok  	xuantong/sdk/proto	0.017s
+ok  	xuantong/sdk/proxyworker	0.388s
+ok  	xuantong/sdk/ptyworker	0.512s
+ok  	xuantong/sdk/routes	0.025s
+ok  	xuantong/sdk/rpc	0.503s
+?   	xuantong/sdk/rpcclient	[no test files]
+?   	xuantong/sdk/safedog	[no test files]
+ok  	xuantong/sdk/sysinfo	0.779s
+ok  	xuantong/sdk/util	0.033s
+ok  	xuantong/sdk/workersdk	0.176s
+FAIL
+make: *** [Makefile:42: test] Error 1
+SDK_CHECK_EXIT=2 elapsed=26s
+DONE

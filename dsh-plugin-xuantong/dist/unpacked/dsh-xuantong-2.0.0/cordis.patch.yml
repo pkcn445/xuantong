@@ -1,0 +1,3 @@
+- insert:
+    - id: xuantong-session
+      name: '@local/dsh-xuantong'

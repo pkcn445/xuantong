@@ -1,0 +1,41 @@
+{
+  "login_ok": true,
+  "page_title": "玄同 C2 · 红队控制平台",
+  "host_name_visible": true,
+  "log_shot_count": 3,
+  "log_shots": [
+    {
+      "tag": "DIV",
+      "srcPrefix": ""
+    },
+    {
+      "tag": "DIV",
+      "srcPrefix": ""
+    },
+    {
+      "tag": "DIV",
+      "srcPrefix": ""
+    }
+  ],
+  "shot_note_visible": true,
+  "log_has_selftest_line": true,
+  "log_has_keystroke1": true,
+  "log_has_keystroke2": true,
+  "log_has_base64_literal": false,
+  "viewer_visible": true,
+  "viewer_img_natural": {
+    "w": 1,
+    "h": 1
+  },
+  "page_errors": [],
+  "assets_loaded": [
+    "200 nc-Q9gk37ks.css",
+    "200 NodeSelect-Wd04sz3F.css",
+    "200 detail-sVXKaj0f.css",
+    "200 detail-C9Lm05j_.js",
+    "200 NodeSelect-Dr9qgKSF.js",
+    "200 hosts-BHBLdXz1.js",
+    "200 files-CPh632YZ.js",
+    "200 nc-tCKU9DaK.js"
+  ]
+}

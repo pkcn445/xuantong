@@ -1,0 +1,17 @@
+{
+  "_comment": "proxy_worker（代理节点）初始配置。安装脚本把它落盘为 config.json 后调用 --init 补齐缺失字段；keys 留空由目标机自己生成（local_key 只保护本节点库里的转发密钥密文，不与任何节点共享）。public_addr 留空时安装脚本按目标机默认路由地址 + listen 端口自动推导。port_min/port_max 限定可创建的转发端口区间，需在防火墙/安全组放行同一区间。",
+  "name": "xuantong-proxy",
+  "listen": ":27006",
+  "public_addr": "",
+  "forward_bind": "0.0.0.0",
+  "forward_public_host": "",
+  "port_min": 30000,
+  "port_max": 30099,
+  "rpc_listen": ":7950",
+  "rpc_addr": "",
+  "db": "proxy_worker.db",
+  "keys": {
+    "local_key": "",
+    "access_key": ""
+  }
+}

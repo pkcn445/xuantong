@@ -1,0 +1,133 @@
+{
+  "id": "full-chain",
+  "name": "综合评估链",
+  "category": "chain",
+  "risk": "safe",
+  "targets": "hosts",
+  "description": "对一批在线主机一次跑完基础画像、提权面、凭据发现与横向测绘的全套只读采集，适合演练开局批量摸底。",
+  "when_to_use": "开局需要对多台主机建立整体认知时；需要较长时间，建议先用 host-triage 单机验证流程。",
+  "requires": ["host.cmd", "host.lateral.list", "host.topology"],
+  "params": {
+    "targets": {
+      "type": "string",
+      "required": false,
+      "description": "主机标识数组，或字符串 online 表示全部在线主机（缺省 online）"
+    }
+  },
+  "steps": [
+    {
+      "id": "os",
+      "title": "系统与版本",
+      "type": "cmd",
+      "timeout_seconds": 180,
+      "command": {
+        "windows": "wmic os get Caption,Version,BuildNumber,OSArchitecture /format:list & wmic computersystem get Name,Domain /format:list",
+        "linux": "uname -a; echo ---; cat /etc/os-release 2>/dev/null | head -6"
+      }
+    },
+    {
+      "id": "identity",
+      "title": "身份与权限",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "whoami & whoami /groups & whoami /priv",
+        "linux": "id; echo ---; sudo -n -l 2>&1 | head -20"
+      }
+    },
+    {
+      "id": "network",
+      "title": "网络",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "ipconfig /all",
+        "linux": "ip a 2>/dev/null || ifconfig -a 2>/dev/null; echo ---; ip route 2>/dev/null || route -n 2>/dev/null"
+      }
+    },
+    {
+      "id": "processes",
+      "title": "进程",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "tasklist",
+        "linux": "ps aux --sort=-%cpu 2>/dev/null | head -25 || ps -ef 2>/dev/null | head -25"
+      }
+    },
+    {
+      "id": "services",
+      "title": "服务与自启动",
+      "type": "cmd",
+      "timeout_seconds": 180,
+      "command": {
+        "windows": "wmic service get name,displayname,pathname,startmode 2>nul | findstr /i \"auto\"",
+        "linux": "systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -40"
+      }
+    },
+    {
+      "id": "defense",
+      "title": "防护软件",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "wmic /namespace:\\root\\SecurityCenter2 path AntiVirusProduct get displayName,productState 2>nul & tasklist | findstr /i \"MsMpEng csagent cb.exe cylance SentinelOne\"",
+        "linux": "ps -ef 2>/dev/null | grep -Ei \"defender|edr|falcon|cylance|auditd|osquery|wazuh\" | grep -v grep"
+      }
+    },
+    {
+      "id": "ports",
+      "title": "监听端口",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "netstat -ano | findstr LISTENING",
+        "linux": "ss -lntp 2>/dev/null | head -40 || netstat -lntp 2>/dev/null | head -40"
+      }
+    },
+    {
+      "id": "privesc",
+      "title": "提权面速查",
+      "type": "cmd",
+      "timeout_seconds": 180,
+      "command": {
+        "windows": "wmic service get pathname 2>nul | findstr /V /C:\"C:\\Windows\\System32\" & schtasks /query /fo csv /nh 2>nul",
+        "linux": "sudo -n -l 2>&1 | head -20; echo ---; find / -perm -4000 -type f 2>/dev/null | head -20; echo ---; cat /etc/crontab 2>/dev/null"
+      }
+    },
+    {
+      "id": "creds",
+      "title": "凭据线索",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "cmdkey /list & net use & set | findstr /i \"pass user domain token aws\"",
+        "linux": "ls -la ~/.ssh 2>/dev/null; echo ---; env | grep -Ei \"pass|token|key|secret|aws\" | head -20; echo ---; tail -20 ~/.bash_history 2>/dev/null"
+      }
+    },
+    {
+      "id": "links",
+      "title": "横向链路",
+      "type": "tool",
+      "tool": "host.lateral.list",
+      "args": {},
+      "timeout_seconds": 60
+    },
+    {
+      "id": "topology",
+      "title": "网络拓扑",
+      "type": "tool",
+      "tool": "host.topology",
+      "args": {},
+      "timeout_seconds": 60,
+      "on_error": "continue"
+    },
+    {
+      "id": "summary",
+      "title": "综合结论",
+      "type": "note",
+      "note": "按主机汇总：平台/权限/防护/端口/提权面/凭据线索/入口类型；标注高价值目标与建议下一步（privesc-check 深入、lateral-jump 横移、persistence-setup 维持）。"
+    }
+  ],
+  "report_hint": "生成多主机资产画像表（主机/IP/OS/账户/权限/防护/入口）与发现摘要；按主机给出高价值目标与下一步场景建议。"
+}

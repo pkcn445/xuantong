@@ -1,0 +1,36 @@
+{
+  "pipe": "xtcred04959fd8",
+  "steps": [
+    {
+      "credOptions": [
+        "192.168.124.47\\Administrator（lab ws2012 管理员）"
+      ]
+    },
+    {
+      "credRefText": "凭据本\n192.168.124.47\\Administrator（lab ws2012 管理员）"
+    },
+    {
+      "afterSubmitText": "横向链路\n链路\n\t\n父级\n\t\n子级\n\t\n传输\n\t\n父级地址\n\t\n状态\n\t\n操作\n52af03a063e510943878382fc37406e6\n\t\n6617b8a3d55db2ae1eba657944c8c3d6\n\t\n\t\nsmb / bind\n\t\n\\\\192.168.124.47\\pipe\\xtcred04959fd8\n\t\npending\n\t\n启动\n断开\n\n\n6929e15e0002e4307075aa4a4f2dceb6\n\t\n6617b8a3d55db2ae1eba657944c8c3d6\n\t\n28358b68b965bc17d03a5b618ee1e9ed\n\t\nsmb / bind\n\t\n\\\\192.168.124.47\\pipe\\xtpdemo1128\n\t\nactive\n\t\n断开\n创建链路\n目标主机\n投递方式\npsexec 自动\n方向\nbind\n管道名\n系统\nWindows\n架构\namd64\n凭据形态\n用户名口令\n用户名\n口令\n凭据本\n192.168.124.47\\Administrator（lab ws2012 管理员）\n清理\nfull（尽力清文件）\n自动启动\n一键投递（受理后自动执行）\n受理即返回：父级拉取叶子载荷并投递到目标执行，成功后可自动下发 0xB6；终态见执行日志与任务日志。\n凭据本（按文件管理节点）\n文件节点\nxuantong-file\n用户名\n\t\n类型\n\t\n"
+    }
+  ],
+  "exec": {
+    "status": 200,
+    "body": {
+      "code": 200,
+      "data": {
+        "direction": "bind",
+        "filename": "1795854723705134999.exe",
+        "leaf_addr": "\\\\.\\pipe\\xtcred04959fd8",
+        "link_id": "52af03a063e510943878382fc37406e6",
+        "object_key": "fd645f06-26f4-4ca6-8a0e-2f49271f302c",
+        "parent_addr": "\\\\192.168.124.47\\pipe\\xtcred04959fd8",
+        "sha256": "95f14b531189b2ab3fad957b7f5119fe7f313edff9b8c828d277577b8a077257",
+        "temp_object_key": "vb-lateral-52af03a063e510943878382fc37406e6",
+        "transport": "smb"
+      },
+      "message": "横向投递已受理，终态见执行日志与任务日志"
+    }
+  },
+  "pageErrors": [],
+  "url": "http://192.168.178.155:8080/app/#/host/6617b8a3d55db2ae1eba657944c8c3d6"
+}

@@ -1,0 +1,247 @@
+# 玄同六节点编排：master / http_bind_worker / pty_worker / fileworker / nc_worker / proxy_worker。
+#
+# 构建上下文是仓库根目录（../..），六个服务共用 build/docker/Dockerfile：
+#   docker compose -f build/docker/docker-compose.yml build
+#   docker compose -f build/docker/docker-compose.yml up -d
+#
+# 也可以直接用仓库根的封装命令：
+#   ./build.sh          # 构建六个镜像
+#   ./build.sh up       # 构建并启动
+#   ./build.sh logs     # 跟随日志
+#   ./build.sh down     # 停止并移除容器
+#
+# 关键环境变量（启动前 export，或写进 build/docker/.env）：
+#   XT_PUBLIC_HOST   本机对外可达的 IP/域名，默认 127.0.0.1（仅本机调试可用）。
+#                    它会被写进后门配置、终端地址、文件直传地址与 nc 终端地址，
+#                    浏览器和被控端都靠它回连；跨机部署必须改成真实地址。
+#                    master 还用它写控制台证书的名称条目（SAN）。
+#   XT_NC_SHELL_PORTS nc 反弹监听端口，逗号分隔，默认 4444。配置多个端口时
+#                    必须同时在 nc_worker 的 ports 里增加对应映射。
+#   XT_PROXY_FORWARD_PORTS / XT_PROXY_PORT_MIN / XT_PROXY_PORT_MAX
+#                    代理节点转发监听端口区间，默认 30000-30099；操作员创建的
+#                    转发端口必须落在该区间，否则宿主机不可达。
+#   XT_VERSION       镜像 tag，默认 1.0.0
+#   UBUNTU_IMAGE     基础镜像，默认 hub.atomgit.com/amd64/ubuntu:22.04
+#   NODE_VERSION / NODE_DIST_MIRROR / NPM_REGISTRY / GOPROXY
+#                    构建期下载源，国内网络默认已指向镜像站
+#
+# gRPC 管理端口（7910 / 7920 / 7930 / 7940 / 7950）默认只绑宿主机回环
+#   （127.0.0.1），不对外发布——这些端口上跑的是明文内部 RPC，认证只靠各节点
+#   自己的 16 位接入密钥，对外暴露等于把密钥摊开。跨机部署请走内网或隧道。
+#   master 与 worker 在同一个 compose 网络内，走服务名（如 http_bind_worker:7910）
+#   直连，不受宿主机端口绑定影响。
+#   需要从另一台机器直连某个 worker 的 gRPC 服务时，把该服务的对应端口改成
+#   "PORT:PORT"（去掉 127.0.0.1 前缀）并在防火墙上限制来源。
+#
+# 业务数据面端口（8080 控制台、27001-27006、4444、代理转发区间）保持对外发布。
+#
+# 控制台传输：控制台默认以明文 HTTP 提供服务（master 配置里的 ssl.enabled=false），
+#   浏览器直连的终端（ws://）与文件直传（http://）因此不会被按混合内容拦截。
+#   要给控制台加密就把 /data/config.json 里的 ssl.enabled 改成 true 并重启 master：
+#   证书是 master 自签的（浏览器会告警，指纹见 docker logs xt-master | grep 证书指纹），
+#   但此时浏览器直连的数据面就成了混合内容，需要给它们配 TLS 反代并把 public_addr
+#   写成 wss:// / https://。详见 docs/deployment.md §5.4。
+#
+# 节点接入（首次启动后）：
+#   1. docker compose logs http_bind_worker | grep 接入密钥    # 四类 worker 各自输出
+#   2. docker exec xt-master cat /data/admin_bootstrap.txt   # 管理员初始口令（随机生成）
+#   3. 打开 http://<XT_PUBLIC_HOST>:8080/app/#/login（账号 admin）
+#   4. “节点管理”按 gRPC 地址添加节点。同一 compose 网络内可直接用服务名：
+#        监听器节点 http_bind_worker:7910
+#        终端节点   pty_worker:7930
+#        文件节点   fileworker:7920
+#        NC 监听器  nc_worker:7940
+#        代理节点   proxy_worker:7950
+#      跨机部署时填目标机器的真实 IP。
+#
+# 数据持久化：每个服务的数据卷挂在 /data，配置、SQLite 库、key.txt 与文件存储
+# 都在里面；删除数据卷等于重置该节点身份（access_key 变化，需重新添加节点）。
+# 每个节点的数据卷里都有一份 config.json——首启生成，删卷会重新生成一份新的
+# session_key / secure_key，台账里的接入密钥密文随之失效，需要重新添加节点。
+#
+# 配置注入：编排用通用覆盖参数 --set <JSON路径>=<值> 把部署相关取值写进
+# 数据卷里的 config.json（对外地址、端口区间等），不用改镜像里的文件。
+#
+# 容器以非 root 用户（UID 10001）运行：**存量部署升级时必须先把数据卷属主
+# 改过来**，否则新容器无权写库。一次性执行（对六个卷都做）：
+#
+#   docker compose stop
+#   for v in master-data http-bind-worker-data pty-worker-data \
+#            fileworker-data nc-worker-data proxy-worker-data; do
+#     docker run --rm -v "$v:/v" alpine chown -R 10001:10001 /v
+#   done
+#   docker compose up -d
+#
+# 全新部署不需要这一步：新卷首次创建时继承镜像里 /data 的属主（已是 10001）。
+
+name: xuantong
+
+x-build: &xt-build
+  context: ../..
+  dockerfile: build/docker/Dockerfile
+  args:
+    UBUNTU_IMAGE: ${UBUNTU_IMAGE:-hub.atomgit.com/amd64/ubuntu:22.04}
+    NODE_VERSION: ${NODE_VERSION:-22.23.3}
+    NODE_DIST_MIRROR: ${NODE_DIST_MIRROR:-https://npmmirror.com/mirrors/node}
+    NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
+
+# 容器加固：六个服务共用的安全约束。
+#
+# cap_drop ALL + no-new-privileges：进程不得获取任何超出默认的 capability，
+# 也不得通过 setuid 程序提权。六个进程都不需要特权——监听端口全部在
+# 1024 以上（8080 / 27001-27006 / 4444 / 30000+ / 7910-7950），
+# 不需要 NET_BIND_SERVICE。
+#
+# 容器内以固定 UID 10001 的非 root 用户运行（见 Dockerfile 的 runtime-base），
+# 容器被拿下时攻击者拿不到 root，也无法直接读取数据卷里的接入密钥与产物。
+x-hardening: &xt-hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  # 数据卷里要放配置、库与产物，因此根文件系统不能只读。
+  # 真正需要写的是 /data（卷）与 http_bind_worker 的 beacons/temp|out。
+
+services:
+  master:
+    build:
+      <<: *xt-build
+      target: master
+    image: xuantong-master:${XT_VERSION:-1.0.0}
+    container_name: xt-master
+    restart: unless-stopped
+    <<: *xt-hardening
+    environment:
+      # 对外主机名：写进控制台证书的名称条目（SAN），否则浏览器报"名字不匹配"。
+      XT_PUBLIC_HOST: ${XT_PUBLIC_HOST:-127.0.0.1}
+    ports:
+      - "8080:8080" # 控制台 API / 前端（HTTP；开启加密后同端口走 HTTPS）
+    volumes:
+      # 配置、库、证书都落在数据卷里：首启由 entrypoint 生成 /data/config.json，
+      # 不再挂载仓库里的 Config/config.json.example（那份文件的密钥对所有部署都一样）。
+      - master-data:/data
+
+  http_bind_worker:
+    build:
+      <<: *xt-build
+      target: http_bind_worker
+    image: xuantong-http-bind-worker:${XT_VERSION:-1.0.0}
+    container_name: xt-http-bind-worker
+    restart: unless-stopped
+    <<: *xt-hardening
+    environment:
+    ports:
+      - "27001:27001" # 后门回连（写入后门的 public_addr）
+      - "127.0.0.1:7910:7910" # HttpWorkerService gRPC（master 按需拨号）
+    volumes:
+      - http-bind-worker-data:/data
+    command:
+      - "--set"
+      - "public_addr=${XT_PUBLIC_HOST:-127.0.0.1}:27001"
+      - "--set"
+      - "rpc_addr=http_bind_worker:7910"
+
+  pty_worker:
+    build:
+      <<: *xt-build
+      target: pty_worker
+    image: xuantong-pty-worker:${XT_VERSION:-1.0.0}
+    container_name: xt-pty-worker
+    restart: unless-stopped
+    <<: *xt-hardening
+    environment:
+    ports:
+      - "27004:27004" # 终端数据面（浏览器与被控端各自直连）
+      - "127.0.0.1:7930:7930" # PtyWorkerService gRPC
+    volumes:
+      - pty-worker-data:/data
+    command:
+      - "--set"
+      - "public_addr=${XT_PUBLIC_HOST:-127.0.0.1}:27004"
+      - "--set"
+      - "rpc_addr=pty_worker:7930"
+
+  fileworker:
+    build:
+      <<: *xt-build
+      target: fileworker
+    image: xuantong-fileworker:${XT_VERSION:-1.0.0}
+    container_name: xt-fileworker
+    restart: unless-stopped
+    <<: *xt-hardening
+    environment:
+    ports:
+      - "27002:27002" # 操作员上传下载（浏览器直连）
+      - "27003:27003" # 被控端直传数据面（一次性 token）
+      - "127.0.0.1:7920:7920" # FileWorkerService gRPC
+    volumes:
+      - fileworker-data:/data
+    command:
+      - "--set"
+      - "storage.local.root=/data/storage"
+      - "--set"
+      - "public_addr_api=${XT_PUBLIC_HOST:-127.0.0.1}:27002"
+      - "--set"
+      - "public_addr_beacon=${XT_PUBLIC_HOST:-127.0.0.1}:27003"
+      - "--set"
+      - "rpc_addr=fileworker:7920"
+
+  proxy_worker:
+    build:
+      <<: *xt-build
+      target: proxy_worker
+    image: xuantong-proxy-worker:${XT_VERSION:-1.0.0}
+    container_name: xt-proxy-worker
+    restart: unless-stopped
+    <<: *xt-hardening
+    environment:
+    ports:
+      - "27006:27006" # 控制/数据隧道 WebSocket（后门与外部客户端直连）
+      - "127.0.0.1:7950:7950" # ProxyWorkerService gRPC
+      # 转发监听端口区间：操作员创建的端口必须在此区间内
+      - "${XT_PROXY_FORWARD_PORTS:-30000-30099}:${XT_PROXY_FORWARD_PORTS:-30000-30099}"
+    volumes:
+      - proxy-worker-data:/data
+    command:
+      - "--set"
+      - "public_addr=${XT_PUBLIC_HOST:-127.0.0.1}:27006"
+      - "--set"
+      - "forward_public_host=${XT_PUBLIC_HOST:-127.0.0.1}"
+      - "--set"
+      - "port_min=${XT_PROXY_PORT_MIN:-30000}"
+      - "--set"
+      - "port_max=${XT_PROXY_PORT_MAX:-30099}"
+      - "--set"
+      - "rpc_addr=proxy_worker:7950"
+
+  nc_worker:
+    build:
+      <<: *xt-build
+      target: nc_worker
+    image: xuantong-nc-worker:${XT_VERSION:-1.0.0}
+    container_name: xt-nc-worker
+    restart: unless-stopped
+    <<: *xt-hardening
+    environment:
+    ports:
+      - "4444:4444"   # 默认 nc 反弹端口；多端口需增加映射并设置 XT_NC_SHELL_PORTS
+      - "27005:27005" # 操作员终端数据面（浏览器直连）
+      - "127.0.0.1:7940:7940" # NcWorkerService gRPC
+    volumes:
+      - nc-worker-data:/data
+    command:
+      - "--set"
+      - "public_addr=${XT_PUBLIC_HOST:-127.0.0.1}:27005"
+      - "--set"
+      - "rpc_addr=nc_worker:7940"
+      - "--set"
+      - "shell_ports=${XT_NC_SHELL_PORTS:-4444}"
+
+volumes:
+  master-data:
+  http-bind-worker-data:
+  pty-worker-data:
+  fileworker-data:
+  nc-worker-data:
+  proxy-worker-data:

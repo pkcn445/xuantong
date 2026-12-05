@@ -1,0 +1,19 @@
+== deploy fixed master ==
+72b9aca9641e40a3c1152a3f7de9cc3b439a8a898b2df22f4c8008f26dbcd73f  /opt/xtrel/deploy/master/xuantong-master
+6
+== tools/list ==
+tool_count 111
+file.cred ['file.cred.list', 'file.cred.put', 'file.cred.del']
+== create approval (fix verify) ==
+approval_id=bd80ebc0-205a-4d6b-8960-223e3f532500
+id bd80ebc0-205a-4d6b-8960-223e3f532500 status pending
+args {"file_node": "xuantong-file", "kind": "pw", "remark": "MCP 审批重放修复复验", "secret": "<已掩码>", "username": "mcp-cred-fixed"}
+args_exec {"file_node": "xuantong-file", "kind": "pw", "remark": "MCP 审批重放修复复验", "secret": "<已掩码>", "username": "mcp-cred-fixed"}
+== approve ==
+{"code":200,"data":{"id":"bd80ebc0-205a-4d6b-8960-223e3f532500","message":"","status":"approved"},"message":"处理成功！"}cred_id=15a16441d709a2e33d9f30eac871fb8f
+== stored secret digest ==
+ok=true username="mcp-cred-fixed" kind="pw" secret_len=15 secret_sha256=0bf4e28349a1509608101e53e971cf58715efbaa296eb56ead693f0185957f8c
+expected real sha256= 0bf4e28349a1509608101e53e971cf58715efbaa296eb56ead693f0185957f8c
+== fail-closed after restart ==
+approval_id2=7f6a0e36-f32d-42c1-b92a-4f6ab5a5a217
+{"code":400,"data":{"status":"approved"},"message":"审批参数中的凭据明文已随 master 重启丢失，未执行；请重新发起该操作"}lost entry present: False

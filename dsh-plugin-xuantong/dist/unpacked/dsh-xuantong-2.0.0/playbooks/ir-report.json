@@ -1,0 +1,58 @@
+{
+  "id": "ir-report",
+  "name": "行动复盘",
+  "category": "report",
+  "risk": "safe",
+  "targets": "none",
+  "description": "汇总执行日志、系统日志、MCP 调用统计、主机清单与拓扑，生成行动复盘报告的数据底稿。",
+  "when_to_use": "行动收尾、编写复盘/交付报告前；也可用于中途检查 Agent 做过哪些操作。",
+  "requires": ["log.audit.list", "mcp.stats", "host.list"],
+  "params": {
+    "days": { "type": "integer", "default": 7, "description": "调用统计窗口天数（1-30）" }
+  },
+  "steps": [
+    {
+      "id": "audit",
+      "title": "执行日志",
+      "type": "tool",
+      "tool": "log.audit.list",
+      "args": {},
+      "timeout_seconds": 60
+    },
+    {
+      "id": "syslog",
+      "title": "系统日志",
+      "type": "tool",
+      "tool": "log.system.list",
+      "args": {},
+      "timeout_seconds": 60,
+      "on_error": "continue"
+    },
+    {
+      "id": "stats",
+      "title": "MCP 调用统计",
+      "type": "tool",
+      "tool": "mcp.stats",
+      "args": { "days": "$days" },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "hosts",
+      "title": "主机清单",
+      "type": "tool",
+      "tool": "host.list",
+      "args": { "page": 1, "page_size": 200 },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "topology",
+      "title": "网络拓扑",
+      "type": "tool",
+      "tool": "host.topology",
+      "args": {},
+      "timeout_seconds": 60,
+      "on_error": "continue"
+    }
+  ],
+  "report_hint": "按时间线汇总：登录/命令/文件/审批动作，成功与失败数，危险操作审批记录，主机上线/离线变化；末尾列出来源（哪些步骤输出）与仍需人工确认的项。"
+}

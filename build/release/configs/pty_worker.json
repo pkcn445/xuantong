@@ -1,0 +1,12 @@
+{
+  "_comment": "pty_worker（终端节点）初始配置。安装脚本把它落盘为 config.json 后调用 --init 补齐缺失字段；keys 与 route/route_path 留空由目标机自己生成（同一份包装到多台机器互不相同）。public_addr 留空时安装脚本按目标机默认路由地址 + listen 端口自动推导。",
+  "name": "xuantong-pty",
+  "listen": ":27004",
+  "public_addr": "",
+  "rpc_listen": ":7930",
+  "rpc_addr": "",
+  "db": "pty_worker.db",
+  "keys": {
+    "access_key": ""
+  }
+}

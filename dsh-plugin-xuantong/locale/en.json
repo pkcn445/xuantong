@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Xuantong operations",
+    "description": "Xuantong C2 sessions, nodes, and approvals with 13 red-team playbooks (recon, credentials, privesc, lateral, persistence, collection, cleanup, review) that an agent can run over the master MCP bridge."
+  }
+}

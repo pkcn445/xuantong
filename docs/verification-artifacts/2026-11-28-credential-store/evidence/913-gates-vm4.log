@@ -1,0 +1,59 @@
+?   	xuantong/cmd/fileworker	[no test files]
+?   	xuantong/cmd/http_bind_worker	[no test files]
+?   	xuantong/cmd/master	[no test files]
+?   	xuantong/cmd/nc_worker	[no test files]
+?   	xuantong/cmd/proxy_worker	[no test files]
+?   	xuantong/cmd/pty_worker	[no test files]
+ok  	xuantong/internal/fileworker	0.081s
+ok  	xuantong/internal/fileworker/api	0.284s
+ok  	xuantong/internal/fileworker/beaconapi	1.189s
+ok  	xuantong/internal/fileworker/credential	0.045s
+ok  	xuantong/internal/fileworker/curlapi	0.238s
+ok  	xuantong/internal/fileworker/localcfg	0.041s
+ok  	xuantong/internal/fileworker/meta	0.042s
+ok  	xuantong/internal/fileworker/rpcserver	0.813s
+ok  	xuantong/internal/fileworker/storage	0.009s
+?   	xuantong/internal/fileworker/storage/local	[no test files]
+ok  	xuantong/internal/fileworker/tempgc	3.069s
+ok  	xuantong/internal/fileworker/transfer	0.019s
+ok  	xuantong/internal/httpworker	0.882s
+ok  	xuantong/internal/httpworker/builder	19.812s
+ok  	xuantong/internal/httpworker/hostmgr	0.062s
+ok  	xuantong/internal/httpworker/httplisten	7.344s
+ok  	xuantong/internal/httpworker/lateral	0.118s
+ok  	xuantong/internal/httpworker/localcfg	0.143s
+ok  	xuantong/internal/httpworker/profilekey	0.286s
+ok  	xuantong/internal/httpworker/rpcserver	2.664s
+?   	xuantong/internal/httpworker/transport	[no test files]
+ok  	xuantong/internal/master	1.709s
+ok  	xuantong/internal/master/api	43.420s
+ok  	xuantong/internal/master/deploy	22.288s
+?   	xuantong/internal/master/live	[no test files]
+ok  	xuantong/internal/master/mcp	1.442s
+ok  	xuantong/internal/master/registry	1.178s
+ok  	xuantong/internal/master/termrelay	1.246s
+ok  	xuantong/internal/master/webui	0.014s
+?   	xuantong/internal/ncworker	[no test files]
+ok  	xuantong/internal/ncworker/hub	1.807s
+ok  	xuantong/internal/ncworker/localcfg	0.024s
+ok  	xuantong/internal/ncworker/rpcserver	0.613s
+?   	xuantong/internal/proxyworker	[no test files]
+ok  	xuantong/internal/proxyworker/forward	0.352s
+ok  	xuantong/internal/proxyworker/localcfg	0.022s
+?   	xuantong/internal/proxyworker/rpcserver	[no test files]
+?   	xuantong/internal/ptyworker	[no test files]
+ok  	xuantong/internal/ptyworker/localcfg	0.030s
+ok  	xuantong/internal/ptyworker/pty	2.597s
+ok  	xuantong/internal/ptyworker/rpcserver	0.365s
+?   	xuantong/internal/testutil	[no test files]
+ok  	xuantong/pkg/auth	0.867s
+ok  	xuantong/pkg/beacondp	0.027s
+ok  	xuantong/pkg/beaconprofile	0.009s
+ok  	xuantong/pkg/config	0.038s
+ok  	xuantong/pkg/controlgin	0.013s
+ok  	xuantong/pkg/crypto	0.014s
+ok  	xuantong/pkg/httplimit	0.015s
+ok  	xuantong/pkg/model	1.155s
+?   	xuantong/pkg/perm	[no test files]
+ok  	xuantong/pkg/processlist	0.017s
+ok  	xuantong/pkg/taskredact	0.008s

@@ -1,0 +1,28 @@
+== 9.1 build/upgrade ==
+e8f31af258a82650d41f6b67844453095a8a1229eec08d60d6846426a43694d8  /opt/xtrel/verify/bin-cred/xuantong-master
+ab58c760415c86e007cfff0645f420c5567bd1e123fe12ed53493f9d33a0bedf  /opt/xtrel/verify/bin-cred/xuantong-fileworker
+old fileworker: 05522eaf3ab32748cdb8a04e9870a317167b36860d8beee2b3e7352b6e674759  /opt/xtrel/verify/bin-old/xuantong-fileworker
+deployed fileworker now: ab58c760415c86e007cfff0645f420c5567bd1e123fe12ed53493f9d33a0bedf  /opt/xtrel/deploy/fileworker/xuantong-fileworker
+deployed master now: e8f31af258a82650d41f6b67844453095a8a1229eec08d60d6846426a43694d8  /opt/xtrel/deploy/master/xuantong-master
+== probe file node ==
+{
+    "code": 200,
+    "data": {
+        "detail": "{\"buckets\":[{\"bucket\":\"temp\",\"count\":0,\"bytes\":0},{\"bucket\":\"sync\",\"count\":0,\"bytes\":0},{\"bucket\":\"plugin\",\"count\":7,\"bytes\":9710},{\"bucket\":\"trojan\",\"count\":43,\"bytes\":294878481},{\"bucket\":\"shellcode\",\"count\":0,\"bytes\":0},{\"bucket\":\"file\",\"count\":13,\"bytes\":396049645},{\"bucket\":\"cred\",\"count\":4,\"bytes\":1060}],\"system\":{\"available\":true,\"os\":\"Ubuntu 26.04.1 LTS\",\"arch\":\"amd64\",\"cpu_cores\":4,\"threads\":4,\"mem_total\":3350,\"mem_used\":751,\"load1\":2.28,\"disk_used\":32.800000000000004,\"disk_total\":98,\"uptime_seconds\":339427}}",
+        "host_count": 0,
+        "kind": "file",
+        "name": "xuantong-file",
+        "spec": "file/v3",
+        "task_count": 0,
+        "uptime_seconds": 715,
+        "version": "2.0.0"
+    },
+    "message": "\u8282\u70b9\u5728\u7ebf"
+}
+== worker ledger ==
+listener xuantong-http online= True features= ['builder_v1', 'console_v1', 'lateral_v1', 'lateral_cred_v1'] last_error= ''
+file xuantong-file online= True features= ['cred_handshake_v1', 'fs_proto_v2', 'cred_store_v1'] last_error= ''
+pty xuantong-pty online= True features= ['dp_key_v1'] last_error= ''
+nc xuantong-nc online= True features= None last_error= ''
+proxy xuantong-proxy online= True features= None last_error= ''
+listener xuantong-http2 online= True features= ['builder_v1', 'console_v1', 'lateral_v1', 'lateral_cred_v1'] last_error= ''

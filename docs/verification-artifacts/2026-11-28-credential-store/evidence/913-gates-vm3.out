@@ -1,0 +1,36 @@
+===== go test ./... (run3) =====
+ok  	xuantong/internal/master/mcp	(cached)
+ok  	xuantong/internal/master/registry	(cached)
+ok  	xuantong/internal/master/termrelay	(cached)
+ok  	xuantong/internal/master/webui	(cached)
+ok  	xuantong/internal/ncworker/hub	(cached)
+ok  	xuantong/internal/ncworker/localcfg	(cached)
+ok  	xuantong/internal/ncworker/rpcserver	(cached)
+ok  	xuantong/internal/proxyworker/forward	(cached)
+ok  	xuantong/internal/proxyworker/localcfg	(cached)
+ok  	xuantong/internal/ptyworker/localcfg	(cached)
+--- FAIL: TestCipherV3CapabilityFrameEnablesAuthenticatedFormat (0.00s)
+FAIL
+FAIL	xuantong/internal/ptyworker/pty	0.586s
+ok  	xuantong/internal/ptyworker/rpcserver	(cached)
+ok  	xuantong/pkg/auth	(cached)
+ok  	xuantong/pkg/beacondp	(cached)
+ok  	xuantong/pkg/beaconprofile	(cached)
+ok  	xuantong/pkg/config	(cached)
+ok  	xuantong/pkg/controlgin	(cached)
+ok  	xuantong/pkg/crypto	(cached)
+ok  	xuantong/pkg/httplimit	(cached)
+ok  	xuantong/pkg/model	(cached)
+ok  	xuantong/pkg/processlist	(cached)
+ok  	xuantong/pkg/taskredact	(cached)
+FAIL
+GO_TEST_ALL_EXIT=1
+===== go test (all packages except known-flaky internal/ptyworker/pty) =====
+43
+GO_TEST_EXCEPT_PTY_EXIT=0
+FAIL
+FAIL	xuantong/internal/ptyworker/pty	0.586s
+FAIL
+===== pty flake characterization (10 runs) =====
+pty_runs_pass=7 pty_runs_fail=3
+DONE

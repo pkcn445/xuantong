@@ -1,0 +1,55 @@
+# Docker 构建上下文 = 仓库根目录（见 build/docker/docker-compose.yml）。
+# 只保留编译四个节点镜像所需的源码与工具链，避免把 .git、产物、
+# 运行时数据库和密钥打进构建上下文。
+
+# 版本库与编辑器
+.git
+.gitignore
+.claude
+.idea
+.vscode
+.dsh-tmp
+
+# 构建产物与依赖（容器内重新编译）
+build/dist
+web-client/node_modules
+web-client/dist
+web-client/.vite
+# 内嵌进 master 二进制的前端产物：镜像内重新构建前端并内嵌，
+# 本地这份不进构建上下文（否则旧 chunk 会被一起嵌进二进制）。
+internal/master/webui/dist
+
+# 运行时数据 / 数据库 / 日志
+data
+logs
+**/*.db
+**/*.db-shm
+**/*.db-wal
+*.log
+
+# 本地配置与密钥（worker 配置由容器首启生成，绝不进镜像）
+Config/certs
+http_bind_worker.json
+websocket_bind_worker.json
+pty_worker.json
+fileworker.json
+nc_worker.json
+proxy_worker.json
+c2worker.json
+key.txt
+.env
+build/docker/.env
+web-client/.env.*.local
+
+# 后门编译临时目录（镜像里会重新建空目录）
+internal/httpworker/builder/beacons/temp
+internal/httpworker/builder/beacons/out
+
+# 与镜像构建无关的文档/规范
+openspec
+docs
+原型
+
+# SDK 模块自带的第三方依赖（镜像构建只吃主仓 vendor/，用不到这份）
+sdk/vendor
+sdk/docs

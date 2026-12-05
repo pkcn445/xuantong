@@ -1,0 +1,18 @@
+== before downgrade ==
+name xuantong-file online True last_error '' features ['cred_handshake_v1', 'fs_proto_v2', 'cred_store_v1']
+== swap to old fileworker binary ==
+active
+Nov 28 09:01:51 dev xuantong-fileworker[541971]: 2026/11/28 09:01:51 fileworker xuantong-file 已启动（操作员 :27002 / 数据面 :27003 / gRPC :7920）
+Nov 28 09:01:51 dev xuantong-fileworker[541971]: 2026/11/28 09:01:51 16 位接入密钥：vktKmEgpfRLCRWUz
+Nov 28 09:01:51 dev xuantong-fileworker[541971]: 2026/11/28 09:01:51 （密钥也在 /opt/xtrel/deploy/fileworker/key.txt；日志会离开本机时设置 XT_HIDE_ACCESS_KEY=1 可只提示路径）
+Nov 28 09:01:51 dev xuantong-fileworker[541971]: 2026/11/28 09:01:51 请在 master 前端“节点管理”添加节点：IP 填本机可达地址，端口填 7920，密钥填上面的 16 位串
+-- no probe performed --
+== cred/list on old node ==
+{"code":400,"message":"文件节点未升级，不支持凭据本"}== cred_ref consumption on old node ==
+{"code":400,"message":"文件节点未升级，不支持凭据本"}delivery rows before=3 after=3
+== ledger after downgrade (must be unchanged, no last_error) ==
+name xuantong-file online True last_error '' features ['cred_handshake_v1', 'fs_proto_v2', 'cred_store_v1']
+== restore new binary + probe ==
+name xuantong-file online True last_error '' features ['cred_handshake_v1', 'fs_proto_v2', 'cred_store_v1']
+== cred/list after restore ==
+{"code":200,"data":[{"id":"4dd551c47c61be71e53b98d472c71bf9","username":"mcp-cred-user","kind":"pw","remark":"MCP 审批录入","created_by":"admin","created_at":1795856494,"last_used_at":1795856494,"use_count":1},{"id":"1151b9a28fd8e4550da6cf6baa89d5a6","username":"lab-ssh-user","kind":"sshkey","remark":"lab SSH 私钥","created_by":"admin","created_at":1795854654,"last_used_at":1795854867,"use_c

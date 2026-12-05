@@ -1,0 +1,38 @@
+{
+  "steps": [
+    {
+      "initialRows": 4
+    },
+    {
+      "rowVisible": 1,
+      "rowText": "\t | \t | del-me-user | \t | 口令 | \t | 待删除验收 | \t | 0 | \t | 从未使用 | \t | admin | \t | 替换 | 删除"
+    },
+    {
+      "confirmVisible": 1,
+      "confirmText": "删除确认\n\n确认删除凭据「del-me-user」？删除后不可恢复。\n\n取消\n删除"
+    },
+    {
+      "delResponse": {
+        "status": 200,
+        "body": "{\"code\":200,\"message\":\"凭据已删除\"}"
+      },
+      "rowsAfterDelete": 4,
+      "stillHasDelMe": false
+    },
+    {
+      "finalTable": "\t | \t | mcp-cred-user | \t | 口令 | \t | MCP 审批录入 | \t | 1 | \t | 2026/11/28 17:01:34 | \t | admin | \t | 替换 | 删除 | \t | \t | lab-ssh-user | \t | SSH 私钥 | \t | lab SSH 私钥 | \t | 1 | \t | 2026/11/28 16:34:27 | \t | admin | \t | 替换 | 删除 | \t | \t | lab-hash-user | \t | 哈希 | \t | lab NTLM 哈希 | \t | 1 | \t | 2026/11/28 16:34:27 | \t | admin | \t | 替换 | 删除 | \t | \t | 192.168.124.47\\Administrator | \t | 口令 | \t | lab ws2012 管理员 | \t | 2 | \t | 2026/11/28 17:00:55 | \t | admin | \t | 替换 | 删除"
+    },
+    {
+      "putRowCount": 1,
+      "putRowText": "2026-11-28 17:01:34 | \t | file.cred.put | \t | admin | \t | { \"file_node\": \"xuantong-file\", \"kind\": \"pw\", \"remark\": \"MCP 审批录入\", \"secret\": \"<已掩码>\", \"username\": \"mcp-cred-user\" } | \t | 已批准 | \t | admin | \t | 详情"
+    },
+    {
+      "detailText": "审批详情 · file.cred.put | approval_id | 9da1d8b1-5cd9-49f5-a02e-fe8303423d36 | 操作 | file.cred.put | 发起账号 | admin | 状态 | 已批准 | 请求时间 | 2026-11-28 17:01:34 | 过期时间 | 2026-11-28 17:11:34 | 审批人 | admin | 审批时间 | 2026-11-28 17:01:34 | 参数摘要（已脱敏） | { |   \"file_node\": \"xuantong-file\", |   \"kind\": \"pw\", |   \"remark\": \"MCP 审批录入\", |   \"secret\": \"<已掩码>\", |   \"username\": \"mcp-cred-user\" | } | 完整参数（批准后按此执行） | { |   \"file_node\": \"xuantong-file\", |   \"kind\": \"pw\", |   \"remark\": \"MCP 审批录入\", |   \"secret\": \"<已掩码>\", |   \"username\": \"mcp-cred-user\" | } | 执行结果 | { |   \"data\": { |     \"id\": \"4dd551c47c61be71e53b98d472c71bf9\" |   }, |   \"message\": \"凭据已保存\" | }"
+    }
+  ],
+  "pageErrors": [],
+  "delResponse": {
+    "status": 200,
+    "body": "{\"code\":200,\"message\":\"凭据已删除\"}"
+  }
+}

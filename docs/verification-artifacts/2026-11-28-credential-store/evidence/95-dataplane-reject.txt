@@ -1,0 +1,6 @@
+grant_transfer_pull_cred: ok=false msg="该分区不开放被控端拉取"
+grant_transfer_push_cred: ok=false msg="该分区不开放推送"
+control_grant_transfer_push_temp: ok=true msg="授权成功"
+grant_operator_pull_cred: ok=false msg="无权访问该分区"
+grant_operator_push_cred: ok=false msg="无权访问该分区"
+control_grant_operator_pull_file: ok=false msg="文件不存在或已删除！"

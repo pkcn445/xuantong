@@ -1,0 +1,241 @@
+syntax = "proto3";
+
+package vb;
+
+option go_package = "xuantong/sdk/proto;pb";
+
+import "common.proto";
+
+// ProxyWorkerService 是「代理节点规范」，由 proxy_worker 实现，master 调用。
+//
+// 职责边界：代理节点统一管理多条代理转发——操作员指定监听端口（或由节点推荐
+// 空闲端口）与出口方式，节点绑定端口并生成 16 位转发 key；master 把控制 WS
+// 地址、key、目标、转发 ID、目标模式与传输方式作为 0xB5 任务下发给后门。
+// 后门主动出站连接控制 WS，外部客户端接入监听端口时节点按需通知后门再开数据
+// WS，转发字节流不经 master。
+//
+// 转发模式：
+//   - mode=port：固定目标（存量语义）；mode=socks5：RFC1928 动态目标（SOCKS5）。
+//   - exit_mode=beacon：由后门拨目标；worker：由代理节点本机拨目标；
+//     upstream：经「代理节点互联通道」由上游代理节点的 SOCKS5 出口拨目标。
+//
+// 凭证模型：access_key 是按转发铸发的 16 位 bearer 凭证，只在 CreateForward /
+// GetForwardTask 应答中返回给 master，并由 master 写入 0xB5 任务内容；节点的
+// 接入密钥（key.txt）只供 master 调用，绝不下发给后门。外部客户端凭据由节点
+// 铸发，只在创建应答与一次性取回接口中出现。
+service ProxyWorkerService {
+  rpc GetStatus(Empty) returns (WorkerStatus);                    // 节点探活 / 状态透传
+  rpc CreateForward(CreateForwardReq) returns (CreateForwardRsp); // 创建/幂等重试转发
+  rpc CloseForward(ForwardIdReq) returns (Ack);                    // 关闭监听并清理隧道
+  rpc RemoveForward(ForwardIdReq) returns (Ack);                   // 关停并删除记录（回滚/清理）
+  rpc ListForwards(ListForwardsReq) returns (ListForwardsRsp);     // 转发列表（不含 key）
+  rpc SetForwardRemark(SetForwardRemarkReq) returns (Ack);         // 修改备注
+  rpc GetForwardTask(ForwardIdReq) returns (ForwardTaskRsp);       // 重新下发：取回任务内容
+  rpc GetClientKey(ForwardIdReq) returns (ClientKeyRsp);            // 取回外部客户端凭据
+
+  // 以下为 additive 可选方法：旧节点回 UNIMPLEMENTED，master 有降级路径。
+
+  // ProbePort 探测端口：port=0 推荐下一个空闲端口；port>0 检查该端口是否可用。
+  rpc ProbePort(ProbePortReq) returns (ProbePortRsp);
+  // ProbeForwardTarget 经某条转发（必须是 SOCKS5 转发）探测目标连通性，供 TOP 编排使用。
+  rpc ProbeForwardTarget(ProbeForwardReq) returns (ProbeForwardRsp);
+  // CreateUpstreamLink 创建「代理节点互联通道」（到上游代理节点 SOCKS5 出口的链路）。
+  rpc CreateUpstreamLink(CreateUpstreamLinkReq) returns (UpstreamLinkRsp);
+  // ListUpstreamLinks 列举互联通道（不含凭据）。
+  rpc ListUpstreamLinks(Empty) returns (ListUpstreamLinksRsp);
+  // RemoveUpstreamLink 删除互联通道。
+  rpc RemoveUpstreamLink(UpstreamLinkIdReq) returns (Ack);
+}
+
+// CreateForwardReq 请求创建一条代理转发。
+// forward_id 由 master 生成并作为幂等键：同 ID 同参数返回既有记录与同一 key。
+message CreateForwardReq {
+  string forward_id = 1;      // master 生成的 UUID（幂等键）
+  string listener_worker = 2; // 主机所属监听器节点名（展示与审计）
+  string host_id = 3;         // 关联主机 ID
+  string host_name = 4;       // 主机名快照
+  string host_ip = 5;         // 主机 IP 快照
+  string host_os = 6;         // 主机平台快照
+  string username = 7;        // 申请操作员
+  string role = 8;            // admin / operator
+  int32 listen_port = 9;      // 操作员指定的监听端口
+  string target = 10;         // 固定目标 host:port；socks5 模式约定为 "-"
+  string remark = 11;
+
+  // ---- additive：代理模式矩阵 ----
+  string mode = 12;            // "port"（缺省，固定目标）| "socks5"（动态目标）
+  string exit_mode = 13;       // "beacon"（缺省，后门出口）| "worker" | "upstream"
+  string upstream_link_id = 14; // exit_mode=upstream 时的互联通道 ID
+  string relay_transport = 15;  // "direct"（缺省，后门直拨）| "lateral"（经横向链路）
+}
+
+// CreateForwardRsp 是转发创建结果。
+// control_ws_addr 是不含查询串的控制隧道地址；access_key 只在本次应答返回。
+message CreateForwardRsp {
+  bool ok = 1;
+  string message = 2;
+  string forward_id = 3;
+  string control_ws_addr = 4; // 如 ws://1.2.3.4:27006/<prefix>/<uuid>
+  string access_key = 5;      // 16 位转发 key（写入 0xB5 第 2 段）
+  string public_addr = 6;     // 外部访问地址 host:port
+  int32 listen_port = 7;
+  string target = 8;
+  string status = 9;          // active / bind_error / closed
+  string client_key = 10;     // 外部客户端凭据（128 位十六进制）；仅本次应答返回
+  string mode = 11;           // 实际生效的目标模式
+  string exit_mode = 12;      // 实际生效的出口模式
+}
+
+// ClientKeyRsp 是外部客户端凭据的取回结果。
+//
+// client_key 只在创建应答与本方法的应答里出现：转发列表与任何其它接口
+// 都不返回它。它与 access_key（后端侧控制隧道凭据）完全分离。
+message ClientKeyRsp {
+  bool ok = 1;
+  string message = 2;
+  string forward_id = 3;
+  string client_key = 4; // 外部客户端凭据（128 位十六进制）
+}
+
+// ForwardMsg 是转发列表行；不含 access_key/控制 WS 地址/客户端凭据。
+message ForwardMsg {
+  string id = 1;
+  string listener_worker = 2;
+  string host_id = 3;
+  string host_name = 4;
+  string host_ip = 5;
+  string host_os = 6;
+  string target = 7;
+  int32 listen_port = 8;
+  string public_addr = 9;
+  string status = 10;          // active / bind_error / closed
+  bool control_connected = 11; // 后门控制隧道是否在线
+  int32 active_conns = 12;     // 当前数据 stream 数
+  int64 bytes_in = 13;         // 外部客户端 -> 目标（本次运行累计）
+  int64 bytes_out = 14;        // 目标 -> 外部客户端
+  int64 created_at = 15;
+  int64 connected_at = 16;
+  int64 disconnected_at = 17;
+  string created_by = 18;
+  string remark = 19;
+  string last_error = 20;
+
+  // ---- additive：模式与出口 ----
+  string mode = 21;            // port / socks5
+  string exit_mode = 22;       // beacon / worker / upstream
+  string upstream_link_id = 23;
+  string upstream_link_name = 24;
+  bool socks5 = 25;            // 是否 SOCKS5 监听（等价于 mode=socks5）
+  string relay_transport = 26; // direct / lateral
+}
+
+message ListForwardsReq {
+  bool alive_only = 1; // true 不返回 closed 记录
+}
+
+message ListForwardsRsp {
+  repeated ForwardMsg forwards = 1;
+}
+
+message ForwardIdReq {
+  string forward_id = 1;
+}
+
+message SetForwardRemarkReq {
+  string forward_id = 1;
+  string remark = 2;
+}
+
+// ForwardTaskRsp 是重新下发所需的任务内容（0xB5 六段）：
+// 控制WS地址|16位转发key|目标地址|转发ID|模式|传输方式。
+// 只对 active 且控制隧道未连接的转发返回；master 不得把内容写入日志或浏览器响应。
+message ForwardTaskRsp {
+  bool ok = 1;
+  string message = 2;
+  string content = 3;
+}
+
+// ---- 端口探测（additive，可选方法）----
+
+// ProbePortReq 探测端口：port=0 推荐；port>0 检查。
+message ProbePortReq {
+  int32 port = 1;
+  string purpose = 2; // 预留：forward / socks5 / link
+}
+
+// ProbePortRsp 是探测结果。
+message ProbePortRsp {
+  bool ok = 1;
+  string message = 2;
+  int32 port = 3;           // 推荐或检查的端口
+  bool available = 4;       // 检查结果（port=0 时恒为 true）
+  string reason = 5;        // 不可用原因
+  int32 port_min = 6;
+  int32 port_max = 7;
+  repeated int32 taken_ports = 8; // 当前节点已占用的端口（可选）
+}
+
+// ---- 经转发探测目标（additive，可选方法）----
+
+// ProbeForwardReq 经某条 SOCKS5 转发探测目标连通性。
+message ProbeForwardReq {
+  string forward_id = 1;
+  string target = 2;   // host:port
+  int32 timeout_ms = 3;
+}
+
+// ProbeForwardRsp 是探测结果。
+message ProbeForwardRsp {
+  bool ok = 1;
+  string message = 2;
+  int64 rtt_ms = 3;
+}
+
+// ---- 代理节点互联通道（additive，可选方法）----
+
+// CreateUpstreamLinkReq 创建一条到上游代理节点的互联通道。
+// password 是上游转发的一次性外部客户端凭据：节点 MUST 加密落库，MUST NOT 回显。
+message CreateUpstreamLinkReq {
+  string link_id = 1;       // master 生成的 UUID（幂等键）
+  string name = 2;
+  string peer_addr = 3;     // 上游代理节点 SOCKS5 出口地址 host:port
+  string peer_forward_id = 4;
+  string username = 5;      // SOCKS5 用户名（= 上游转发 ID）
+  string password = 6;      // SOCKS5 口令（= 上游客户端凭据）
+  string created_by = 7;
+  string remark = 8;
+}
+
+// UpstreamLinkMsg 是互联通道的列表行（不含凭据）。
+message UpstreamLinkMsg {
+  string id = 1;
+  string name = 2;
+  string peer_addr = 3;
+  string peer_forward_id = 4;
+  string status = 5;       // active / error
+  string last_error = 6;
+  int64 created_at = 7;
+  string created_by = 8;
+  string remark = 9;
+  int64 bytes_in = 10;
+  int64 bytes_out = 11;
+  int32 active_conns = 12;
+  int64 last_ok_at = 13;
+}
+
+// UpstreamLinkRsp 是创建/查询单条通道的结果。
+message UpstreamLinkRsp {
+  bool ok = 1;
+  string message = 2;
+  UpstreamLinkMsg link = 3;
+}
+
+// ListUpstreamLinksRsp 列举互联通道。
+message ListUpstreamLinksRsp {
+  repeated UpstreamLinkMsg links = 1;
+}
+
+// UpstreamLinkIdReq 按 ID 操作互联通道。
+message UpstreamLinkIdReq {
+  string link_id = 1;
+}

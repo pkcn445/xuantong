@@ -1,0 +1,2 @@
+go test ./internal/ptyworker/pty/ -count=10  (回归：修复前 10 次复跑 3 次失败)
+ok  	xuantong/internal/ptyworker/pty	25.784s

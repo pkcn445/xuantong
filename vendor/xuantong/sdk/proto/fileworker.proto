@@ -1,0 +1,347 @@
+syntax = "proto3";
+
+package vb;
+
+option go_package = "xuantong/sdk/proto;pb";
+
+import "common.proto";
+
+// FileWorkerService 是「文件管理规范」，由 fileworker 实现，master 调用。
+//
+// 语义：对象存储 + 元数据 + 直传授权。
+//   - 对象读写与元数据：控制面经本规范走 gRPC（master 取附件、登记元数据）；
+//     编译产物的推送已整体改走数据面（见 GeneratePayloadReq.push_grants），
+//     监听器节点不再调本规范推产物，也不再调 RegisterFileMeta 登记产物元数据；
+//   - 被控端直传：master 调 GrantTransfer 铸一次性随机凭据（worker 本地内存、用后即焚、
+//     带 TTL），把凭据与数据面地址写进任务内容下发；被控端凭凭据直连本 worker 的
+//     数据面（:listen_beacon）收发；
+//   - 操作员直传（对齐 OSS 控制面/数据面分离）：元数据浏览走 ListFileMeta 等本规范方法；
+//     文件字节流不经 master——master 调 GrantOperatorAccess 铸短 TTL 访问凭据交给浏览器，
+//     浏览器凭访问凭据直连本 worker 的操作员面（:listen_api 的 /api/v1/object）收发。
+service FileWorkerService {
+  // 对象读写
+  rpc PutObject(stream PutChunk) returns (ObjectInfoMsg);
+  rpc GetObject(GetObjectReq) returns (stream GetChunk);
+  rpc StatObject(StatObjectReq) returns (ObjectInfoMsg);
+  rpc DeleteObject(DeleteObjectReq) returns (Ack);
+  rpc ListObjects(ListObjectsReq) returns (ObjectListRsp);
+
+  // 元数据（操作员列表/删除的代理通道）
+  rpc GetPluginMeta(GetPluginMetaReq) returns (PluginMetaMsg);
+  rpc ListFileMeta(ListFileMetaReq) returns (ListFileMetaRsp);
+  rpc DeleteFileMeta(DeleteFileMetaReq) returns (Ack);
+  // RegisterFileMeta 把元数据写进文件 worker 自己的库，控制台列表才有记录。
+  // 用于操作员上传后的补登记；编译产物经数据面推送时，元数据由数据面按凭据
+  // 绑定的类别自动登记，不再经本方法。
+  rpc RegisterFileMeta(RegisterFileMetaReq) returns (Ack);
+
+  // 直传授权（被控端不经 master 收发文件的编排入口）
+  rpc GrantTransfer(GrantTransferReq) returns (GrantTransferRsp);
+
+  // 操作员临时访问凭证（浏览器不经 master 收发文件字节流的编排入口）。
+  // 与 GrantTransfer 对称：GrantTransfer 面向被控端数据面，本方法面向操作员直连面。
+  rpc GrantOperatorAccess(GrantOperatorAccessReq) returns (GrantOperatorAccessRsp);
+
+  // 临时上传凭证（面向「只有 curl 的目标机」的第三类直传凭证）。
+  //
+  // 签发方 master 只做编排，凭证本体由 fileworker 用密码学随机源铸造并只留在节点内存：
+  // 一次上传即失效（受理即焚），存活数有上限，超限自动淘汰最早创建的那一把。
+  // 目标机凭凭证直连本 worker 的数据面（:listen_beacon）把文件推上来，
+  // 文件固定落 sync 桶，字节流不经 master。
+  //
+  // 未实现本组方法的节点返回 UNIMPLEMENTED；master 侧降级为
+  // 「文件节点版本过低」的提示。
+  rpc GrantCurlUpload(GrantCurlUploadReq) returns (GrantCurlUploadRsp);
+  rpc ListCurlUploads(ListCurlUploadsReq) returns (ListCurlUploadsRsp);
+  rpc RevokeCurlUpload(RevokeCurlUploadReq) returns (Ack);
+
+  // 凭据本：平台级凭据资产（可选方法，规范标识恒为 file/v1）。
+  //
+  // 一条凭据 = cred 分区里的一个对象（密文）+ file_cred 表里的一行元数据
+  // （表内无任何明文或密文列）。加密密钥由节点本地秘密 keys.cred_secret 经
+  // 域分离（xt-cred/v1/store-key）派生，绝不轮换。
+  //
+  // 密文只经本组控制面方法读写：cred 分区对一切数据面凭证（GrantTransfer /
+  // GrantOperatorAccess）一律拒绝，被控端与操作员数据面永远触不到凭据。
+  //
+  // 未实现本组方法的节点返回 UNIMPLEMENTED；master 侧降级为
+  // 「文件节点未升级」的提示（可选能力探测不污染节点离线原因）。
+  // 能力自述走 GetStatus.meta_json.features 的 cred_store_v1。
+  rpc PutCredential(PutCredentialReq) returns (CredentialAck);
+  // ListCredentials 返回凭据元数据；MUST NOT 返回明文或密文。
+  rpc ListCredentials(ListCredentialsReq) returns (CredentialList);
+  // GetCredential 返回明文，仅供 master 编排 0xB8；节点侧审计每次读取。
+  rpc GetCredential(GetCredentialReq) returns (CredentialSecretRsp);
+  // DelCredential 删除凭据记录与对象（幂等）。
+  rpc DelCredential(DelCredentialReq) returns (Ack);
+
+  // 插件包加工：解包 temp 桶里的 zip、登记插件元数据（旧操作员接口 /c2/plugininfo 的 RPC 化）。
+  rpc ProcessPlugin(ProcessPluginReq) returns (Ack);
+
+  // 状态（master 探活）
+  rpc GetStatus(Empty) returns (WorkerStatus);
+}
+
+message GrantTransferReq {
+  TransferDirection direction = 1; // PULL=temp 桶取件 / PUSH=回传落 sync 桶
+  string object_key = 2;           // PULL 必填：操作员上传所得 temp 对象 key
+  string filename = 3;             // PUSH 必填：回传展示文件名；PULL 可选覆写展示名
+  int64 ttl_seconds = 4;           // 0 取 fileworker 默认（见配置 transfer_ttl_seconds）
+  string bucket = 5;               // PULL 必填：目标分区（temp 中转 / file 持久存储）；
+                                   // 留空默认 temp（兼容旧调用方）
+}
+
+message GrantTransferRsp {
+  bool ok = 1;
+  string message = 2;
+  string credential = 3;  // 32 位十六进制凭据（worker 铸造、只存内存；被控端以它加密握手首帧）
+  string beacon_addr = 4; // 本 worker 数据面地址（写进任务内容，被控端据此拨号）
+  int64 expires = 5;      // 凭据过期时间（Unix 秒）
+}
+
+// GrantOperatorAccessReq 申请操作员直连凭证。
+// 身份由 master 背书（username/role 随请求携带），worker 不再回头校验 master 会话；
+// worker 按 bucket × direction × 权限点的权限天花板拒绝越权申请（见 docs/rpc-spec.md）。
+//
+// 能力清单 capabilities 是 master 解析出的调用方权限点集合（如 file:op、
+// file:danger、implant:danger），worker 据此独立复核：
+//   - use_capabilities=true：按清单判定；清单为空即全部拒绝（调用方确实没有任何权限点）；
+//   - use_capabilities=false：旧版 master 没有下发清单，回落到按 role 的既有判定。
+// 回落只发生在旧 master 上；新 master 恒为 true，因此不会把"无权限"误判成"有权限"。
+message GrantOperatorAccessReq {
+  string username = 1;             // 申请操作员（审计绑定）
+  string role = 2;                 // admin / operator
+  string bucket = 3;               // 目标桶
+  TransferDirection direction = 4; // PULL=下载 / PUSH=上传
+  string object_key = 5;           // PULL 必填；PUSH 由 worker 生成并回带
+  string filename = 6;             // PUSH 必填（展示名）；PULL 可选覆写下载名
+  int64 ttl_seconds = 7;           // 0 取 worker 默认（操作员面建议较短）
+  repeated string capabilities = 8; // 调用方权限点清单（master 背书）
+  bool use_capabilities = 9;        // true=按 capabilities 判定；false=回落到 role 判定
+}
+
+message GrantOperatorAccessRsp {
+  bool ok = 1;
+  string message = 2;
+  string credential = 3;  // 32 位十六进制凭据（内存态、短 TTL、绑定桶/对象/方向/操作员）
+  string api_addr = 4;    // 浏览器可达的操作员面绝对 URL（带 scheme，如 http://1.2.3.4:27002；
+                          // 来源 meta.public_addr_api，回带时补 scheme——浏览器拿到
+                          // host:port 会当相对路径解析而到不了本节点）
+  string object_key = 5;  // PUSH 时服务端生成的对象 key（登记元数据用）
+  int64 expires = 6;      // Unix 秒
+}
+
+// GrantCurlUploadReq 申请一把临时上传凭证（面向只有 curl 的目标机）。
+//
+// 与 GrantOperatorAccess 的区别：目标分区固定为 sync 桶，签发方不可指定；
+// 因此本请求刻意不含 bucket / object_key / direction 字段。
+//
+// 能力清单 capabilities 是 master 解析出的调用方权限点集合，worker 据此独立复核：
+//   - use_capabilities=true：按清单判定，需持 file:op；
+//   - use_capabilities=false：旧版 master 没有下发清单，回落到按 role 的既有判定。
+message GrantCurlUploadReq {
+  string username = 1;              // 申请人（审计绑定）
+  int64 ttl_seconds = 2;            // 0 取 worker 默认（见配置 curl_key_ttl_seconds）
+  repeated string capabilities = 3; // 调用方权限点清单（master 背书）
+  bool use_capabilities = 4;        // true=按 capabilities 判定；false=回落到 role 判定
+  string role = 5;                  // admin / operator（use_capabilities=false 时的回落判定）
+}
+
+message GrantCurlUploadRsp {
+  bool ok = 1;
+  string message = 2;
+  string credential = 3; // 32 位十六进制凭据本体（只在此处出现一次；worker 只留内存态）
+  string key_id = 4;    // 非秘密的凭证标识（列举 / 撤销用）
+  string upload_url = 5; // 目标机可直接用的完整上传地址（数据面路径 + ?key=）
+  int64 expires = 6;    // Unix 秒
+  bool evicted = 7;     // true=本次签发淘汰了最早创建的那一把（达上限时）
+}
+
+// CurlUploadMsg 临时上传凭证的元数据。刻意不含凭证本体——列举接口不得回显秘密。
+message CurlUploadMsg {
+  string id = 1;        // 凭证标识（非秘密）
+  string username = 2;  // 申请人
+  int64 created_at = 3; // Unix 秒
+  int64 expires = 4;    // Unix 秒
+  string state = 5;     // active / expired / revoked
+}
+
+message ListCurlUploadsReq {}
+
+message ListCurlUploadsRsp {
+  repeated CurlUploadMsg items = 1;
+}
+
+message RevokeCurlUploadReq {
+  string id = 1; // 凭证标识（非秘密）
+}
+
+// ProcessPluginReq 请求加工 temp 桶里的插件包 zip（解包、读 config.json、
+// 插件二进制入 plugin 桶、写 plugin 表、清理临时对象）。
+message ProcessPluginReq {
+  string object_key = 1; // 插件包 zip 在 temp 桶的对象 key
+}
+
+// bucket 逻辑分区
+//   temp      操作员上传给后门的中转文件（PULL 直传，取走即删）
+//   sync      后门回传给服务器的文件（PUSH 直传）
+//   plugin    插件包与编译产物
+//   trojan    后门二进制产物
+//   shellcode shellcode 产物（stager/windows 为固定常驻 key）
+message PutChunk {
+  string bucket = 1;
+  string key = 2;
+  int64 offset = 3; // 乱序分片写偏移
+  bytes data = 4;
+  bool last = 5; // 最后一片
+  string filename = 6;
+}
+
+message ObjectInfoMsg {
+  bool ok = 1;
+  string message = 2;
+  string bucket = 3;
+  string key = 4;
+  string filename = 5;
+  int64 size = 6;
+}
+
+message GetObjectReq {
+  string bucket = 1;
+  string key = 2;
+}
+
+message GetChunk {
+  bytes data = 1;
+  int64 offset = 2;
+  bool last = 3;
+}
+
+message StatObjectReq {
+  string bucket = 1;
+  string key = 2;
+}
+
+message DeleteObjectReq {
+  string bucket = 1;
+  string key = 2;
+}
+
+message ListObjectsReq {
+  string bucket = 1;
+  string prefix = 2;
+}
+
+message ObjectListRsp {
+  repeated ObjectInfoMsg objects = 1;
+}
+
+message GetPluginMetaReq {
+  string plugin_name = 1;
+}
+
+message PluginMetaMsg {
+  bool ok = 1;
+  string message = 2;
+  string filename = 3;
+  string filetype = 4;
+  string executor = 5;
+  string object_key = 6; // 插件二进制在存储里的 key
+}
+
+enum FileMetaKind {
+  FILE_META_UNSPECIFIED = 0;
+  reserved 1; // 原 FILE_META_TOOLBOX（工具箱已移除，号码保留不复用）
+  FILE_META_SYNC = 2;
+  FILE_META_TROJAN = 3;
+  FILE_META_PLUGIN = 4;
+  FILE_META_FILE = 5; // 操作员上传的任意文件（file 分区）
+}
+
+message ListFileMetaReq {
+  FileMetaKind kind = 1;
+}
+
+message FileMetaMsg {
+  string id = 1;
+  string filename = 2;
+  string key = 3; // 存储对象 key
+  int64 size = 4;
+  string size_text = 5;
+  int64 time = 6;
+  string extra = 7; // 类型相关附加字段（如木马生成者）
+  string manifest = 8; // BOF 插件清单（仅 FILE_META_PLUGIN 且为 BOF 时非空）
+}
+
+message ListFileMetaRsp {
+  repeated FileMetaMsg items = 1;
+}
+
+message DeleteFileMetaReq {
+  FileMetaKind kind = 1;
+  string id = 2;
+}
+
+message RegisterFileMetaReq {
+  FileMetaKind kind = 1;
+  string id = 2;        // 对象 key
+  string filename = 3;  // 展示文件名
+  string size_text = 4; // 人类可读大小
+  string extra = 5;     // 类型相关附加字段（木马：user|type）
+}
+
+// PutCredentialReq 新增/替换一条凭据（id 为空表示新建）。
+// secret 是明文：仅在本调用与 GetCredential 应答中出现，两侧日志与落库
+// 都 MUST NOT 保留明文（cred 分区里只有域分离密钥加密的密文）。
+message PutCredentialReq {
+  string id = 1;         // 空 = 新建；非空 = 替换该 id 的记录
+  string username = 2;   // 含域前缀（DOMAIN\user 或 user@domain）
+  string kind = 3;       // pw（缺省）/ hash / sshkey
+  string secret = 4;     // 明文（见上）
+  string remark = 5;
+  string operator = 6;   // 审计归属
+}
+
+message CredentialAck {
+  bool ok = 1;
+  string message = 2;
+  string id = 3; // 新建/替换后的凭据 id（响应不回显明文）
+}
+
+message ListCredentialsReq {
+  // v1 全量列举，无过滤字段。
+}
+
+// CredentialMsg 是凭据的元数据视图；MUST NOT 含明文或密文。
+message CredentialMsg {
+  string id = 1;
+  string username = 2;
+  string kind = 3;
+  string remark = 4;
+  string created_by = 5;
+  int64 created_at = 6;
+  int64 last_used_at = 7; // 0 表示从未被编排消费
+  int64 use_count = 8;
+}
+
+message CredentialList {
+  repeated CredentialMsg creds = 1;
+}
+
+message GetCredentialReq {
+  string id = 1;
+  string operator = 2; // 审计归属；节点侧记录读取事件
+}
+
+message CredentialSecretRsp {
+  bool ok = 1;
+  string message = 2;
+  string username = 3;
+  string kind = 4;
+  string secret = 5; // 明文（仅 master 编排 0xB8 内存经手；不得落盘/回显）
+}
+
+message DelCredentialReq {
+  string id = 1;
+  string operator = 2;
+}

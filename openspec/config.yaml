@@ -1,0 +1,147 @@
+schema: spec-driven
+
+context: |
+  Language: Chinese
+  All artifacts must be written in Chinese.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  # 项目
+  玄同（Xuantong）是红队 / 渗透测试用途的 C2 管控平台，Go 后端 + Vue.js 后台前端。
+  Go 模块名固定为 `xuantong`，仓库根目录 import 路径都是 `xuantong/...`。
+  授权安全测试工具，只应在受控授权与教育场景使用。
+
+  # 技术栈
+  Go 1.27 + Gin 1.12 + GORM 1.31 + SQLite（WAL）+ master 内置会话存储 + gorilla/websocket + gRPC/protobuf。
+  前端 `web-client/` 是基于原型 `原型/` 的深色控制台（Vue 3.5 + Vite 5 + Element Plus + ECharts，Node 22），
+  hash 路由、相对资源路径，登录与会话沿用 master 的 `/api/v1` 鉴权；质量门禁为 ESLint 9 +
+  Vitest（jsdom 单元/组件测试）+ Playwright（API 夹具 e2e，不依赖 master）。
+  外部二进制依赖：upx、garble、Mangle（压缩/混淆/PE 处理）、x86_64-w64-mingw32-gcc（stager 交叉编译）。
+
+  # 六进程架构
+  - master（`cmd/master`）：控制台 API、用户/鉴权域（唯一持有内置会话存储与用户库）、worker 台账
+    （操作员添加节点时写入）、按需 RPC 调度、文件直传编排（GrantTransfer / GrantOperatorAccess）、
+    平台资源采样与仪表盘汇总。API `:8080`（不监听进程间 gRPC）。
+  - http_bind_worker（`cmd/http_bind_worker`）：后门回连监听（控制面）、主机/任务/结果自治、后门编译。
+    **不承载 PTY**（HTTP 轮询无实时通道）。监听 `:27001` / gRPC `:7910`。
+  - pty_worker（`cmd/pty_worker`）：终端节点，承载超级终端会话中继——浏览器与被控端各自直连
+    本节点的终端 WebSocket 端点，本节点把两条连接对接成双向管道（字节流不经 master）。
+    数据面 `:27004` / gRPC `:7930`。
+  - fileworker（`cmd/fileworker`）：六桶对象存储、操作员数据面、被控端数据面、元数据。
+    操作员面 `:27002` / 数据面 `:27003` / gRPC `:7920`。
+  - nc_worker（`cmd/nc_worker`）：nc 监听器节点，在部署配置的多个裸 TCP 端口接管 nc 反弹 shell，
+    连接级主机记录 + 离线历史 + 备注；浏览器凭 master 铸发的一次性凭证直连本节点的终端
+    WebSocket 数据面（字节流不经 master）。反弹端口可多个（默认 `:4444`）/ 终端数据面 `:27005` /
+    gRPC `:7940`。裸 TCP 通道本身没有认证、加密或主机标识，v1 不做来源白名单与自动保留。
+  - proxy_worker（`cmd/proxy_worker`）：端口转发代理节点，统一管理多条固定目标转发；按操作员
+    指定端口绑定监听器并铸发 16 位转发 key，master 把控制 WS 地址/key/目标/转发 ID 作为 0xB5
+    下发。后门出站连接控制隧道，外部客户端流量经按 stream 派生 AES 密钥的数据 WebSocket
+    到达目标（字节流不经 master）。数据面 `:27006` / gRPC `:7950` / 转发端口由操作员指定。
+
+  # 连接模型（硬约束）
+  - worker 启动时不注册、不产生指向 master 的启动 RPC，也没有周期心跳；worker 在 gRPC 监听就绪后于终端输出 16 位接入密钥。
+  - 节点由操作员在 master 前端按 IP、端口、16 位密钥添加：master 现场拨号 GetStatus 鉴权并自动发现类型/名称/公开端点后落台账（`worker` 表，重启不丢）；移除后不会自动回册。
+  - master→worker 的每次业务调用按需拨号、用完即关，不缓存连接；失败把 `last_error` 写回台账。
+  - 心跳热路径零 RPC：后门心跳、取任务、回结果全部在 http_bind_worker 进程内完成。
+  - worker gRPC 服务端单令牌：只认自身 access_key（master 调用时携带）；进程间明文传输，
+    没有部署级共享令牌、没有进程间证书。
+
+  # 硬契约（改动必须同步落地，见 docs/rpc-spec.md）
+  - 路由下标布局在 `pkg/routes/layout.go`；每条路由是 `/<route前缀>/<uuid>`。
+    控制面 API[6]：0 上线 / 1 心跳取任务 / 2 结果回报 / 3 进程回报 /
+    4 预留槽位（超级终端走独立 pty 节点，后门直连其 WebSocket；任何传输的控制面都不挂载）/ 5 目录回报。
+    数据面 RAPI[7]：0 拉取对象 / 1 拉取插件 / 2 推送文件 / 3 HTTP 拉取 / 4 HTTP 推送 /
+    5 stage 分段拉取（C stager，CRC32 校验和链） / 6 预留。
+  - 任务类型与内容格式（0x001/0x002/0xA1-0xB5）由 master 拼好，http_bind_worker 只负责排队；
+    0xB3 内容为 `终端节点ws地址|32位会话密钥|可执行路径`，由 master 在编排终端会话时下发
+    （CreateSession → SendCommand(0xB3) → 回带操作员凭证），不认识 0xB3 的存量后门回报不支持并继续运行。
+    0xB4 内容为 `文件节点数据面地址|HTTP拉取路由|一次性token|PID|载荷sha256`，由 master 的
+    `/c2/inject` 编排（0xA3 克隆同构）；内容格式不变，但编排口径是「操作员选文件节点 →
+    监听器现场生成载荷并推到该节点的 temp 桶独立 key → 确认存在 → 下发」，接口先返回受理、
+    编排在后台跑；后门按任务路由走 RAPI[3] 并校验 sha256 后注入，Linux/旧后门明确降级。
+    0xA8 内容为 `文件节点数据面地址|临时拉取凭据|文件类型|执行方式|参数`；插件加载要求操作员显式选
+    文件管理节点（请求体 fileworker / MCP file_node 必填），master 先校验节点能力、插件元数据、主机
+    在线与平台、manifest 与参数包，再 StatObject 确认插件对象存在，最后才铸发绑定该对象的单次 PULL
+    凭据并下发；任一校验失败不铸凭据、不下发。插件对象保持登记时的 UUID key，不复制到中转分区。
+    执行期约束（后端侧，需重新编译部署后门才生效）：Linux 插件子进程 300 秒超时（按进程组整组
+    终止）、标准输出与标准错误各封顶 512 KiB；Linux 后门按插件 ELF 头的机器架构与自身架构比对，
+    不符回报架构不符（master 侧另有「插件声明架构 vs 主机 cpu」的前置比对，插件元数据 extra 第 7 段
+    携带声明架构，未声明则跳过）；BOF 入口调用 300 秒上限，超时放弃等待并释放会话占用。
+    0xB5 内容为 `代理节点控制ws地址|16位转发key|目标地址|转发ID`，由 master 在代理管理页
+    创建转发或重新下发时下发；后门出站连接控制 WS（hello/ready），收到 open 后先拨目标再开数据 WS。
+    数据帧 AES-128-CBC，帧密钥由代理节点按 stream 铸发并经控制帧下发（无部署级共享密钥）；
+    控制断开后保持监听并重试，4001/4002/4003 或握手 401 永久退出。旧后门回报不支持并继续运行。
+  - 结果匹配：任务下发时生成唯一令牌（纳秒时间戳）放进报文的 `time` 字段，
+    后门原样回带，worker 按 `(host_id, token)` 精确回写——不要退回按秒级时间戳匹配。
+  - 文件直传凭据握手：被控端以一次性凭据加密握手首帧（内含凭据指纹，密文内传递），
+    文件节点试解命中后消费凭据并签发一次性会话密钥；后续分片用会话密钥加密，
+    HTTP 通道的会话标识放 `X-VB-Session` 请求头（公开标识）。凭据不出现在任何明文通道。
+  - 操作员直传：元数据浏览/删除/登记走 FileWorkerService RPC，字节流走 GrantOperatorAccess
+    签发的短 TTL token 直连 `/api/v1/object`。字节流不经 master。
+  - 后门侧配置模板在 `internal/httpworker/builder/beacons/http/*/config/conf.go`；
+    API/RAPI 由 `internal/httpworker/builder` 编译时写入。四棵模板树
+    （Linux/Windows/ShellCode/{Windows,Linux}，ShellCode/C 是 C stager 源码树）必须保持一致。
+  - proto 包名 `vb`，服务名不带版本号；worker 在 GetStatus 的 `WorkerStatus.spec` 上报规范标识
+    （`http/v1` / `pty/v1` / `file/v1` / `nc/v1` / `proxy/v1`），master 添加节点时获取并落库。
+  - 第三方 SDK 的固定 RPC 规范在 `sdk/spec/`（`rpc-manifest.json` 从 proto 生成）；
+    改 `sdk/proto`、方法可选性或任务内容格式必须同步 `sdk/spec/`、`sdk/spec/rpc-manifest.json`
+    与 `sdk/CHANGELOG.md`，并在 `sdk/` 下跑 `make check`。
+
+  # 数据与配置
+  - 元数据拆库：master.db（userinfo/userrole/system_log/user_login_log/user_opt_log/worker/task_stat/dashboard_daily）、
+    http_bind_worker.db（c2_hostinfo/c2_hostfile/c2_task_log/system_log，表名不变）、
+    pty_worker.db（system_log）、
+    fileworker.db（file_sync/plugin/trojan/system_log）、
+    nc_worker.db（nc_host/system_log）、
+    proxy_worker.db（proxy_forward/system_log）。表名在 `pkg/model/*.go` 的 TableName() 显式声明。
+  - **统一配置约定**：六个进程各自在自己的目录里持有一份名为 `config.json` 的配置
+    （字段名与旧版逐一相同，schema 不变），启动统一为 `-c config.json`（`--config` 等价，
+    缺省 `./config.json`）。相对路径仍相对工作目录解析，因此启动工作目录必须是节点自己的目录。
+    旧的 `Config/master.json` / `http_bind_worker.json` / `pty_worker.json` / `fileworker.json` /
+    `nc_worker.json` / `proxy_worker.json` / `c2worker.json` 在首启时自动认领（复制旧文件内容，
+    旧文件原地保留以便回滚），绝不新建空配置。
+    单项命令行覆盖参数已全部移除，改用通用 `--set <JSON路径>=<值>`；值写回配置文件。
+  - 各节点配置里没有 `keys.key`：三条数据面的加密材料都由目标节点按会话/按 stream 铸发，
+    master 不持有任何数据面密钥材料。
+  - fileworker 六桶：temp / sync / plugin / trojan / shellcode / file；本地驱动落盘在 `data/{桶名}/`。
+    元数据里的"路径"一律存对象 key，不是文件系统路径。
+
+  # 构建
+  优先用 `mise run`（未装 mise 时执行等价原生命令）：
+  `mise run backend-master` / `backend-http-bind-worker` / `backend-pty-worker` /
+  `backend-fileworker` / `backend-nc-worker` / `frontend` / `build-master` / `build`。
+  `./build.sh release` 产出带版本号的交付目录 `build/dist/xuantong_release_<版本>/`（每节点一个 zip）。
+  单机调试启动顺序无关；worker 启动后输出 16 位接入密钥，
+  需在 master 前端添加节点后才可被调用。
+
+  # 必读文档
+  - `CLAUDE.md`：项目总纲（架构、目录约定、协议契约、调试查询）。
+  - `docs/rpc-spec.md`：RPC 通讯规范的正式说明，改协议必读。proto 与本文不一致时以 proto 为准并修订本文。
+
+rules:
+  proposal:
+    - 提案必须先判定是否属于「需要走 OpenSpec 流程」：新功能、破坏性变更、协议/路由/任务类型变更、
+      架构调整、跨进程接口变更必须写提案；缺陷修复、重构内部实现、格式化、注释、文档措辞可以不写提案，
+      直接改代码并在交付说明里写清。
+    - 「Why」必须说明动机与不做的后果，不能复述需求。
+    - 「What Changes」必须点名受影响的进程、文件、协议面（控制面 / 数据面 / RPC / 后门模板）。
+    - 涉及路由下标、任务类型、token 位置、桶权限的改动，Impact 里必须列出后门模板与 Beacons 源码的同步改动。
+  tasks:
+    - 任务粒度控制在单个文件或单个函数的改动量，勾选框要可独立验证。
+    - 每个任务后面跟一句验证方式（跑哪个测试 / 调哪个接口 / 看哪个日志）。
+    - 协议类改动的任务必须包含「同步更新 proto」「同步更新 docs/rpc-spec.md」「同步更新 Beacons 模板」三个子任务。
+  design:
+    - 设计文档只写取舍与约束，不重复 proposal 的动机。
+    - 必须列出非目标（Non-Goals），避免范围蔓延。
+    - 破坏性协议演进必须说明与旧规范的并存期与路由方式（按 spec 标识路由）。
+
+operations:
+  apply:
+    guidance:
+      - 先读 `openspec/specs/` 里对应能力的既有 spec，再改代码，避免与既有 requirement 冲突。
+      - 改协议时同步改 `pkg/proto/*.proto`、`docs/rpc-spec.md`、Beacons 模板与任务类型常量。
+      - 实现完成后跑 `openspec validate --all` 确认 delta 合法，并把 tasks 逐项勾选。
+      - 不要顺手做 proposal 范围外的重构；范围外想法另开提案。
+  archive:
+    guidance:
+      - 归档前确认 tasks 全部勾选、代码已合入、相关文档与 Beacons 模板已同步。
+      - 归档摘要用中文，说明这次变更最终给系统带来的行为变化，而不是罗列改了哪些文件。

@@ -1,0 +1,22 @@
+{
+  "pluginname": "msgbox",
+  "filetype": "bof",
+  "category": "other",
+  "executor": "bof",
+  "version": "1.0",
+  "author": "operator",
+  "descript": "弹出消息框，用于验证 BOF 插件加载、参数打包与回显链路",
+  "arch": "x64",
+  "entry": "go",
+  "binary": "main.o",
+  "args": [
+    {
+      "name": "text",
+      "type": "Z",
+      "required": false,
+      "default": "Hello from Xuantong BOF!\r\n\r\nBOF 插件加载成功，参数打包正常。",
+      "max_len": 1024,
+      "desc": "弹窗正文（UTF-8，最长 1024 字节）；留空使用默认文本"
+    }
+  ]
+}

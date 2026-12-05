@@ -1,0 +1,52 @@
+{
+  "id": "lateral-map",
+  "name": "横向测绘",
+  "category": "lateral",
+  "risk": "safe",
+  "targets": "none",
+  "description": "聚合监听器主机清单、横向链路与网络拓扑，输出直连/内网主机、链路状态与候选横向目标。",
+  "when_to_use": "需要判断内网可达范围、选择下一跳父级主机、或核实横移结果时。",
+  "requires": ["platform.worker.list", "host.list", "host.lateral.list", "host.topology"],
+  "params": {},
+  "steps": [
+    {
+      "id": "workers",
+      "title": "监听器节点",
+      "type": "tool",
+      "tool": "platform.worker.list",
+      "args": {},
+      "timeout_seconds": 30
+    },
+    {
+      "id": "hosts",
+      "title": "在主受控主机",
+      "type": "tool",
+      "tool": "host.list",
+      "args": { "page": 1, "page_size": 200 },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "links",
+      "title": "横向链路",
+      "type": "tool",
+      "tool": "host.lateral.list",
+      "args": {},
+      "timeout_seconds": 60
+    },
+    {
+      "id": "topology",
+      "title": "网络拓扑",
+      "type": "tool",
+      "tool": "host.topology",
+      "args": {},
+      "timeout_seconds": 60
+    },
+    {
+      "id": "summary",
+      "title": "候选目标",
+      "type": "note",
+      "note": "结合 host.list 的 entry（direct/internal）与 lateral 字段、host.topology 的 nodes/edges：直连主机可作为父级跳板，内网主机标注父级与深度；pending/active 链路是进行中的横移。"
+    }
+  ],
+  "report_hint": "输出横向拓扑摘要：监听器节点、直连主机、内网主机（父级/深度/技术）、链路状态统计、建议的下一跳父级与候选目标。"
+}

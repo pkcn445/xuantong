@@ -1,0 +1,79 @@
+{
+  "id": "cleanup",
+  "name": "行动收尾",
+  "category": "cleanup",
+  "risk": "dangerous",
+  "targets": "host",
+  "description": "清理维持项、落地文件与任务日志，并列出仍在的端口转发，便于逐项关闭。破坏性步骤会走人工审批。",
+  "when_to_use": "演练结束、需要恢复目标环境或清除痕迹时；务必先确认清理范围。",
+  "requires": ["host.cmd"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "受控主机标识" },
+    "task_name": { "type": "string", "default": "XT-Sync", "description": "要删除的维持项名称" },
+    "run_as": { "type": "string", "default": "SYSTEM", "description": "删除计划任务时使用的账户（可空）" },
+    "remove_path": { "type": "string", "required": false, "description": "要删除的落地文件路径（可空=跳过删除动作）" },
+    "clear_tasklog": { "type": "boolean", "default": false, "description": "是否清空该主机的任务执行日志（危险，走审批）" }
+  },
+  "steps": [
+    {
+      "id": "remove-persistence",
+      "title": "删除维持项",
+      "type": "cmd",
+      "timeout_seconds": 150,
+      "command": {
+        "windows": "schtasks /delete /tn \"$task_name\" /f",
+        "linux": "(crontab -l 2>/dev/null | grep -v \"$task_name\") | crontab -"
+      }
+    },
+    {
+      "id": "verify-persistence",
+      "title": "确认维持项已删除",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "schtasks /query /tn \"$task_name\" 2>nul",
+        "linux": "crontab -l 2>/dev/null | grep \"$task_name\""
+      },
+      "on_error": "continue"
+    },
+    {
+      "id": "remove-artifact",
+      "title": "删除落地文件",
+      "type": "cmd",
+      "risk": "dangerous",
+      "timeout_seconds": 120,
+      "if_param": "remove_path",
+      "command": {
+        "windows": "del /f /q \"$remove_path\"",
+        "linux": "rm -f \"$remove_path\""
+      },
+      "on_error": "continue"
+    },
+    {
+      "id": "clear-log",
+      "title": "清空主机任务日志（需审批）",
+      "type": "tool",
+      "tool": "host.tasklog.clear",
+      "risk": "dangerous",
+      "if_param": "clear_tasklog",
+      "args": { "host_id": "$host_id" },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "forwards",
+      "title": "仍在的端口转发",
+      "type": "tool",
+      "tool": "proxy.forward.list",
+      "args": {},
+      "timeout_seconds": 30,
+      "on_error": "continue"
+    },
+    {
+      "id": "note",
+      "title": "收尾提示",
+      "type": "note",
+      "note": "如仍有转发/横向链路，按需用 proxy.forward.close / host.lateral.close 关闭；确认后可用 host.exit 让后门退出（危险，走审批）。"
+    }
+  ],
+  "report_hint": "输出清理清单：已删除的维持项/文件、任务日志状态、仍存在的转发与链路、未清理项及风险。"
+}

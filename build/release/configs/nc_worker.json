@@ -1,0 +1,16 @@
+{
+  "_comment": "nc_worker（NC 节点）初始配置。安装脚本把它落盘为 config.json 后调用 --init 补齐缺失字段；keys 与 route/route_path 留空由目标机自己生成。public_addr 留空时安装脚本按目标机默认路由地址 + listen 端口自动推导（操作员终端数据面）。shell_ports 是裸 TCP 反弹监听端口，可写多个，需在防火墙/安全组放行。",
+  "name": "xuantong-nc",
+  "listen": ":27005",
+  "public_addr": "",
+  "shell_bind": "0.0.0.0",
+  "shell_ports": [4444],
+  "rpc_listen": ":7940",
+  "rpc_addr": "",
+  "db": "nc_worker.db",
+  "operator_ttl_seconds": 60,
+  "scrollback_bytes": 65536,
+  "keys": {
+    "access_key": ""
+  }
+}

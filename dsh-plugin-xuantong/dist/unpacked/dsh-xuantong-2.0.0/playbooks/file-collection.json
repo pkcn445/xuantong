@@ -1,0 +1,56 @@
+{
+  "id": "file-collection",
+  "name": "文件收集回传",
+  "category": "collection",
+  "risk": "normal",
+  "targets": "host",
+  "description": "列出目标路径、从主机回传文件到文件节点，并核对回传结果（sync 桶元数据）。",
+  "when_to_use": "需要取证/收集目标主机上的文件（配置、日志、文档、凭据文件）时。",
+  "requires": ["host.cmd", "host.file.download"],
+  "params": {
+    "host_id": { "type": "string", "required": true, "description": "受控主机标识" },
+    "path": { "type": "string", "required": true, "description": "主机上的绝对路径（文件或目录）" },
+    "file_node": { "type": "string", "required": false, "description": "文件管理节点名（缺省取最早添加的节点）" }
+  },
+  "steps": [
+    {
+      "id": "list",
+      "title": "列出目标路径",
+      "type": "cmd",
+      "timeout_seconds": 120,
+      "command": {
+        "windows": "dir /a \"$path\"",
+        "linux": "ls -la \"$path\""
+      }
+    },
+    {
+      "id": "download",
+      "title": "回传文件（0xA6）",
+      "type": "tool",
+      "tool": "host.file.download",
+      "args": { "host_id": "$host_id", "path": "$path", "file_node": "$file_node" },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "wait",
+      "title": "等待回传完成",
+      "type": "poll",
+      "tool": "host.task.get",
+      "args": { "host_id": "$host_id", "task_id": "$steps.download.task_id" },
+      "until_field": { "path": "result" },
+      "timeout_seconds": 240,
+      "interval_seconds": 4,
+      "on_error": "continue"
+    },
+    {
+      "id": "sync",
+      "title": "核对回传区",
+      "type": "tool",
+      "tool": "file.sync.list",
+      "args": {},
+      "timeout_seconds": 30,
+      "on_error": "continue"
+    }
+  ],
+  "report_hint": "列出回传文件清单（文件名、大小、哈希、落点节点）；与目标路径比对确认是否完整，缺失/失败说明原因。"
+}

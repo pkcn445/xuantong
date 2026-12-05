@@ -1,0 +1,76 @@
+# mise 多环境管理配置
+# https://mise.jdx.dev/configuration.html
+
+[env]
+# 让 mise 自动读取根目录 .env；前端自己的 .env.development 由 Vite 读取
+_.file = [".env"]
+
+# Node 内存限制，避免大依赖构建时 OOM
+NODE_OPTIONS = "--max-old-space-size=4096"
+
+[tools]
+# 后端 Go 版本（来自 go.mod 的 go 1.27）
+go = "1.27.4"
+
+# 前端 Node 版本（Vite 5 需要 Node 18+，固定 22）
+node = "22"
+
+# pnpm/corepack 等可选工具，按需启用
+# pnpm = "8.15.4"
+
+# 设置任务，方便常用命令
+[tasks]
+# 安装前后端依赖
+install = "go mod download && cd web-client && npm install"
+
+# master 与五类 worker（各自带本地配置：Config/master.json / http_bind_worker.json /
+# pty_worker.json / fileworker.json / nc_worker.json / proxy_worker.json）
+# 首次使用先生成 master 配置（随机密钥，已存在则原样读取、不覆盖）
+init-master = "go run ./cmd/master --init --config ./Config/master.json"
+backend-master = "go run ./cmd/master"
+backend-http-bind-worker = "go run ./cmd/http_bind_worker"
+backend-pty-worker = "go run ./cmd/pty_worker"
+backend-fileworker = "go run ./cmd/fileworker"
+backend-nc-worker = "go run ./cmd/nc_worker"
+backend-proxy-worker = "go run ./cmd/proxy_worker"
+
+# 启动前端开发服务器
+frontend = "cd web-client && npm run dev"
+
+# 前端质量门禁（门禁不依赖 master；e2e 用 page.route 注入 API 夹具）
+lint-frontend = "cd web-client && npm run lint"
+test-frontend = "cd web-client && npm run test"
+test-frontend-e2e = "cd web-client && npm run test:e2e"
+
+# OpenSpec 规范驱动工具（CLI 要求 Node ≥ 20.19.0，默认 Node 22 可直接跑）
+openspec = "openspec"
+openspec-list = "openspec list"
+openspec-specs = "openspec list --specs"
+openspec-validate = "openspec validate --all"
+
+# 同时启动 master + 两个 worker 与前端（需要 tmux/iterm 等终端复用工具，或自行拆分）
+dev = ["backend-master", "backend-http-bind-worker", "backend-fileworker", "frontend"]
+
+# 构建（节点短名 master/http/pty/file/nc/proxy，缺省全部；参数用 `mise run release -- pty --split` 传入）
+# 默认：容器内编译六个节点镜像（宿主机只需要 Docker）
+build = "./build.sh"
+build-nodes = "./build.sh nodes"
+docker-up = "./build.sh up"
+docker-down = "./build.sh down"
+docker-logs = "./build.sh logs"
+# 裸机发版包：前端 + 进程二进制 + tar.gz（可只发选中节点）
+release = "./build.sh release"
+build-frontend = "./build.sh frontend"
+build-backend = "./build.sh backend"
+package = "./build.sh package"
+
+# 单进程快速编译（产物 build/dist/bin/）
+build-master = "mkdir -p build/dist/bin && go build -mod=vendor -o build/dist/bin/xuantong-master ./cmd/master"
+build-http-bind-worker = "mkdir -p build/dist/bin && go build -mod=vendor -o build/dist/bin/xuantong-http-bind-worker ./cmd/http_bind_worker"
+build-pty-worker = "mkdir -p build/dist/bin && go build -mod=vendor -o build/dist/bin/xuantong-pty-worker ./cmd/pty_worker"
+build-fileworker = "mkdir -p build/dist/bin && go build -mod=vendor -o build/dist/bin/xuantong-fileworker ./cmd/fileworker"
+build-nc-worker = "mkdir -p build/dist/bin && go build -mod=vendor -o build/dist/bin/xuantong-nc-worker ./cmd/nc_worker"
+build-proxy-worker = "mkdir -p build/dist/bin && go build -mod=vendor -o build/dist/bin/xuantong-proxy-worker ./cmd/proxy_worker"
+
+# 清理构建产物（clean --all 连工具链一起清）
+clean = "./build.sh clean"
