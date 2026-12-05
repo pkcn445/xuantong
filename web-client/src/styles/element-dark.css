@@ -346,6 +346,15 @@
 .el-table .cell {
   line-height: 1.5;
 }
+/*
+ * 表格行内操作：el-dropdown 默认 `vertical-align: top`（见 Element Plus 的
+ * el-dropdown.css），与相邻的 link 按钮（.el-button 是 vertical-align: middle）
+ * 不在同一条中线上，表现为「更多」比「详情 / 测试连通」等按钮高出约 5px。
+ * 行内操作必须横平竖直：统一按中线对齐，避免同一行按钮上下错位。
+ */
+.el-table .cell .el-dropdown {
+  vertical-align: middle;
+}
 .el-table__fixed-right::before,
 .el-table__fixed::before {
   background-color: var(--c2-border-light);

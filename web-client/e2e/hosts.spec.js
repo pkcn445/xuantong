@@ -107,6 +107,21 @@ test.describe('主机管理', () => {
     expect(mock.requests.some((r) => r.path === '/c2/hostremove')).toBe(true)
   })
 
+  test('行操作「详情 / 更多」在同一水平线上', async ({ page }) => {
+    await openConsole(page)
+    await page.goto('/#/host')
+    const row = page.locator('.el-table__row.row-direct').filter({ hasText: 'WIN-DEV-01' }).first()
+    const detail = await row.getByRole('button', { name: '详情' }).boundingBox()
+    const more = await row.getByRole('button', { name: '更多' }).boundingBox()
+    expect(detail).not.toBeNull()
+    expect(more).not.toBeNull()
+    // Element Plus 的 .el-dropdown 默认 vertical-align: top，会让「更多」比
+    // 相邻按钮高出约 5px；行内操作必须共享同一条中线。
+    const detailCenter = detail.y + detail.height / 2
+    const moreCenter = more.y + more.height / 2
+    expect(Math.abs(detailCenter - moreCenter)).toBeLessThan(1)
+  })
+
   test('批量操作条只在勾选主机后出现', async ({ page }) => {
     await openConsole(page)
     await page.goto('/#/host')
