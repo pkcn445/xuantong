@@ -29,6 +29,7 @@ master 只负责控制台 API、MCP 接入、权限与节点台账；后门回�
 - [进程与端口](#进程与端口)
 - [核心设计](#核心设计)
 - [数据流](#数据流)
+- [运行截图](#运行截图)
 - [五类 worker 节点](#五类-worker-节点)
 - [控制台与权限模型](#控制台与权限模型)
 - [MCP 接入面](#mcp-接入面)
@@ -204,6 +205,68 @@ sequenceDiagram
     T->>N: 后门侧 WebSocket 直连
     Note over B,N: 字节流不经过 master；nc 关闭弹窗只断开操作员，不终止反弹 shell
 ```
+
+## 运行截图
+
+> 以下截图来自测试环境：1 个 master + 7 个 worker 节点（含第三方 `tcp/v1` 监听器）、Windows / Linux 受控主机与横向内网链路。
+
+### 控制台总览
+
+![仪表盘：平台总览、资源监控、节点统计与任务趋势](docs/screenshots/dashboard.png)
+
+### 节点管理
+
+节点台账按五类展示规范标识、在线状态、资源摘要与「编译 / 控制台」能力徽标：
+
+![节点管理](docs/screenshots/workers.png)
+
+### 主机管理与网络拓扑
+
+受控主机按入口根分组展示直连与内网子级；网络拓扑用等距 3D 图标区分直连 / 内网 / 孤儿 / 待接入，
+边上标注传输与技术（如 `TCP · 手动`）：
+
+![受控主机（会话树）](docs/screenshots/hosts.png)
+
+![网络拓扑](docs/screenshots/host-topology.png)
+
+### 主机详情
+
+基本信息、睡眠间隔调整、会话概览、链路拓扑与快捷跳转：
+
+![主机详情](docs/screenshots/host-detail.png)
+
+### 后门生成器
+
+按监听器 / 目标系统 / 架构选择载荷类型，产物统一保存到文件管理节点的后门产物分区：
+
+![后门生成器](docs/screenshots/implant.png)
+
+### 文件管理
+
+桶视图、节点信息与存储占用；凭据本与 curl 上传凭证独立成页签：
+
+![文件管理](docs/screenshots/files.png)
+
+### 代理管理
+
+代理列表汇总转发状态、访问入口、SOCKS5 标记与流量；拓扑编排按代理节点绘出已建主机、
+待建主机与横向链路：
+
+![代理列表](docs/screenshots/proxy.png)
+
+![拓扑编排](docs/screenshots/proxy-topology.png)
+
+### MCP 服务管理
+
+服务状态、审批 TTL、调用统计与按工具明细：
+
+![MCP 服务管理](docs/screenshots/mcp.png)
+
+### 执行日志
+
+全平台变更操作审计，按操作人 / 类型 / 时间筛选：
+
+![执行日志](docs/screenshots/logs.png)
 
 ## 五类 worker 节点
 
