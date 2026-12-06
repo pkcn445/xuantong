@@ -338,8 +338,8 @@ flowchart LR
 Linux 支持 ELF（`memfd` 内存执行）。插件不限时运行，由 0xAB `list` / `kill` 治理。
 
 **DSH 插件**（`dsh-plugin-xuantong/`）：玄同作战台面板（会话/节点/审批 + 作战编排），含 13 个
-红队场景 playbook、3 个 Agent 工具与 3 个技能；交付包同时提供 `dsh-xuantong-<ver>.zip`
-（解压即用）与 `local-dsh-xuantong-<ver>.tgz`（npm 包）。
+红队场景 playbook、3 个 Agent 工具与 3 个技能；交付包只附带 `dsh-xuantong-<ver>.zip`
+（解压即用）这一种插件安装包，npm tgz 仅保留在插件源码目录的本地构建产物中，不随发版。
 
 ## 快速开始（Docker Compose）
 
@@ -444,14 +444,15 @@ go run ./cmd/fileworker --init -c config.json  # 生成/补齐 config.json 与 k
 
 ```bash
 ./build.sh                  # 构建六个节点镜像
-./build.sh release          # 裸机交付包 build/dist/xuantong_release_v1.0.0/（每节点一个 zip）
+./build.sh release          # 裸机单文件交付包 build/dist/xuantong_release_v1.0.0.zip
 ./build.sh nodes            # 节点短名、别名、二进制、compose 服务
 ```
 
-交付目录包含：`master.zip`、`http_bind_worker.zip`、`pty_worker.zip`、`fileworker.zip`、
-`nc_worker.zip`、`proxy_worker.zip`、`SDK.zip`、`dsh-xuantong-<ver>.zip`、
-`local-dsh-xuantong-<ver>.tgz`、`README.md` 与 `SHA256SUMS.txt`。包根即安装根：worker 包根是
-`package.json` + `install.sh` + `config.json` + 二进制 + systemd 单元模板 + `install-systemd.sh`；
+交付包解压后是一个完整目录（`xuantong_release_v1.0.0/`），包含：`master.zip`、
+`http_bind_worker.zip`、`pty_worker.zip`、`fileworker.zip`、`nc_worker.zip`、`proxy_worker.zip`、
+`SDK.zip`、`dsh-xuantong-<ver>.zip`、`README.md` 与 `SHA256SUMS.txt`；最终交给用户的只有
+`xuantong_release_v1.0.0.zip` 一个压缩包。包根即安装根：worker 包根是 `package.json` +
+`install.sh` + `config.json` + 二进制 + systemd 单元模板 + `install-systemd.sh`；
 master 包与 SDK 包不带 `install.sh`。
 
 节点服务由 **systemd** 托管：每个包带该节点的单元模板（`deploy/systemd/<二进制名>.service`）

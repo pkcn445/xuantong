@@ -19,7 +19,7 @@ build/
 │   ├── frontend.sh    web-client（Vite）生产包 -> internal/master/webui/dist（编译时内嵌进二进制）
 │   ├── backend.sh     按节点编译 Go 二进制 -> build/dist/bin（-j 并行、--trimpath）
 │   ├── release.sh     release 编排：frontend（含 master 时）+ backend + package
-│   ├── package.sh     发版打包：交付目录（每节点一个 zip）
+│   ├── package.sh     发版打包：单文件交付包（内含每节点一个 zip）
 │   ├── install-worker.sh  xt-package/1 标准安装脚本（打进 worker 包）
 │   └── clean.sh       清宿主机构建产物（--all 连工具链一起清）
 ├── release/          交付物素材（由 package.sh 打进交付目录）
@@ -29,7 +29,8 @@ build/
 ├── tools/            http_bind_worker 编译工具链素材：go.tar.gz（GitHub 镜像不含，见下）、upx、garble、Mangle
 └── dist/             裸机发版产物（不入库，全量 gitignore）
     ├── bin/           六个 Go 二进制
-    └── xuantong_release_v1.0.0/   交付目录（每节点一个 zip + SDK.zip + DSH 插件包）
+    ├── xuantong_release_v1.0.0/   未压缩交付目录（每节点一个 zip + SDK.zip + DSH 插件包 + README.md）
+    └── xuantong_release_v1.0.0.zip  最终单文件交付包（整个目录压缩，发给用户的就是它）
 ```
 
 ## 节点选择
@@ -213,28 +214,29 @@ worker 不会主动注册。
 ## 二、交付包（无 Docker 环境）
 
 ```bash
-./build.sh release                    # 全量交付目录 = frontend + backend + package
+./build.sh release                    # 单文件交付包 = frontend + backend + package
 ./build.sh release --version v1.2.0   # 指定交付版本（缺省 v1.0.0）
 ./build.sh release master http        # 只发 master + http_bind_worker（调试用）
 ./build.sh release pty                # 只发终端节点（自动跳过前端构建）
 ./build.sh release --no-dsh-plugin    # 不发 DSH 插件包
 ```
 
-交付目录缺省 `build/dist/xuantong_release_v1.0.0/`：
+缺省产物是**单文件交付包** `build/dist/xuantong_release_v1.0.0.zip`，解压得到同名交付目录
+（构建机上未压缩的目录也保留在 `build/dist/xuantong_release_v1.0.0/` 便于检查）：
 
 ```
-xuantong_release_v1.0.0/
-├── master.zip              master 二进制 + config.json + 单元 + 单元安装器 + README.md（不带 install.sh）
-├── http_bind_worker.zip    标准安装包 + beacons/ + tools/（Go/garble/UPX/Mangle）
-├── fileworker.zip          标准安装包（package.json + install.sh + config.json + 二进制 + 单元 + 单元安装器）
-├── pty_worker.zip
-├── nc_worker.zip
-├── proxy_worker.zip
-├── SDK.zip                 sdk/ 源码套件（含 vendor/，仓外可离线构建；不带 install.sh）
-├── dsh-xuantong-<ver>.zip  DSH 插件安装包（解压即用，含 INSTALL.md；不随节点选择变化）
-├── local-dsh-xuantong-<ver>.tgz  DSH 插件 npm 包（Plugin Manager / registry 分发）
-├── README.md               交付说明（包清单、部署顺序、校验方式）
-└── SHA256SUMS.txt          逐包校验和（sha256sum -c 校验，含 .zip 与 .tgz）
+xuantong_release_v1.0.0.zip
+└── xuantong_release_v1.0.0/
+    ├── master.zip              master 二进制 + config.json + 单元 + 单元安装器 + README.md（不带 install.sh）
+    ├── http_bind_worker.zip    标准安装包 + beacons/ + tools/（Go/garble/UPX/Mangle）
+    ├── fileworker.zip          标准安装包（package.json + install.sh + config.json + 二进制 + 单元 + 单元安装器）
+    ├── pty_worker.zip
+    ├── nc_worker.zip
+    ├── proxy_worker.zip
+    ├── SDK.zip                 sdk/ 源码套件（含 vendor/，仓外可离线构建；不带 install.sh）
+    ├── dsh-xuantong-<ver>.zip  DSH 插件安装包（唯一插件交付形态；解压即用，含 INSTALL.md；不随节点选择变化）
+    ├── README.md               交付说明（逐个包的作用、部署顺序、校验方式）
+    └── SHA256SUMS.txt          逐包校验和（sha256sum -c 校验，覆盖目录内全部 zip）
 ```
 
 **包根即安装根**：worker 包的 `package.json` 里 `binary` 就写包根下的文件名，解包目录与
@@ -288,11 +290,12 @@ xuantong_release_v1.0.0/
 
 ### 2.4 DSH 插件包（默认随交付）
 
-交付目录默认包含 `dsh-plugin-xuantong/` 打出的两个插件产物（与节点选择无关）：
+交付目录默认包含 `dsh-plugin-xuantong/` 打出的一份插件包（与节点选择无关）：
 
 - `dsh-xuantong-<ver>.zip`：解压即用的插件目录（含 `INSTALL.md`、`README.md`、测试与打包脚本）；
-  在 DSH 的 Plugins 页面选「Add plugin」指向解压目录即可安装。
-- `local-dsh-xuantong-<ver>.tgz`：`npm pack` 形态，供 Plugin Manager / 内部 registry 分发。
+  在 DSH 的 Plugins 页面选「Add plugin」指向解压目录即可安装。这是**唯一**的插件交付形态：
+  `npm pack` 顺带产出的 `local-dsh-xuantong-<ver>.tgz` 只留在插件源码目录的 `dist/` 本地，
+  不进入交付包，避免用户不知道该装哪个。
 
 `package.sh` 打包时现场执行 `cd dsh-plugin-xuantong && npm run pack`：先校验 playbook 定义、
 跑插件单测（`node --test`），再出包，保证交付的插件与本次源码一致。构建机没有 node/npm 时

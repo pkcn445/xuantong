@@ -1,12 +1,12 @@
 #!/bin/bash
-# 裸机发版打包：产出**交付目录**（每节点一个 zip）。
+# 裸机发版打包：产出**单文件交付包**（内含完整交付目录）。
 #
-#   package.sh                          # 交付目录 build/dist/xuantong_release_v1.0.0/
+#   package.sh                          # 交付包 build/dist/xuantong_release_v1.0.0.zip
 #   package.sh master http              # 只出这两个节点的 zip（调试用）
-#   package.sh --version v1.2.0         # 指定交付版本（目录名与包内清单都用它）
-#   package.sh -n master -o /tmp/rel    # 自定义交付目录
+#   package.sh --version v1.2.0         # 指定交付版本（目录名、单文件包名与包内清单都用它）
+#   package.sh -n master -o /tmp/rel    # 自定义输出根目录
 #
-# 交付目录内容：
+# 交付包内容（解压得到同名目录）：
 #   xuantong_release_<版本>/
 #   ├── master.zip               二进制 + config.json + 单元 + 单元安装器 + README.md
 #   ├── http_bind_worker.zip     标准安装包 + beacons/ + tools/（编译工具链）
@@ -16,9 +16,12 @@
 #   ├── proxy_worker.zip
 #   ├── SDK.zip                  sdk/ 源码套件（含 vendor/，可离线构建）
 #   ├── dsh-xuantong-<版本>.zip  DSH 插件安装包（解压即用，含 INSTALL.md）
-#   ├── local-dsh-xuantong-<版本>.tgz  DSH 插件 npm 包（Plugin Manager / registry 分发）
-#   ├── README.md                交付说明（包清单、部署顺序、校验方式）
+#   ├── README.md                交付说明（逐个包的作用、部署顺序、校验方式）
 #   └── SHA256SUMS.txt           逐包校验和
+#
+# 最终交付物是一个压缩包：<输出根目录>/xuantong_release_<版本>.zip；构建机上的
+# 未压缩交付目录会保留在 <输出根目录>/xuantong_release_<版本>/ 便于检查。
+# DSH 插件只交付 zip 一种形态（npm tgz 仅存在于插件源码目录的本地 dist/，不随发版）。
 #
 # worker 包是 xt-package/1 标准安装包（包根：package.json + install.sh +
 # config.json + 二进制 + systemd 单元 + 单元安装器），传到目标机后跑 install.sh
@@ -32,7 +35,7 @@
 # 安装时生成。打包结束前会断言这一点（见 assert_config_has_no_secrets）。
 #
 # 依赖 backend 已产出；单独执行本脚本前先跑那一步。zip 用宿主机 `zip`
-# 命令或 `python3 -m zipfile`（都没有时报错并提示安装）。
+# 命令或 `python3`（都没有时报错并提示安装）。
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -59,7 +62,8 @@ usage() {
     cat <<'EOF'
 用法: package.sh [选项] [节点...]
 
-把选中的节点组装成发版产物。缺省产出**交付目录**（每节点一个 zip）。
+把选中的节点组装成发版产物：缺省产出单文件交付包
+`xuantong_release_<版本>.zip`（解压得到同名交付目录，内含 README.md 与逐包校验和）。
 
 选项：
   -n, --nodes LIST   指定节点列表（逗号或空格分隔）
@@ -69,13 +73,13 @@ usage() {
       --with-sdk     交付目录里强制打 SDK.zip（部分节点交付时也打）
       --no-dsh-plugin       交付目录里不打 DSH 插件包（默认打）
       --with-dsh-plugin     强制打 DSH 插件包（默认已打，显式声明用）
-  -o, --output PATH  交付目录：输出根目录（缺省 build/dist）
+  -o, --output PATH  输出根目录（缺省 build/dist）
   -h, --help         显示本帮助
 
 示例：
-  package.sh                              # build/dist/xuantong_release_v1.0.0/
+  package.sh                              # build/dist/xuantong_release_v1.0.0.zip
   package.sh -n master,http               # 只打 master.zip 与 http_bind_worker.zip
-  package.sh --version v1.2.0             # 交付目录名与清单版本都改成 v1.2.0
+  package.sh --version v1.2.0             # 交付包名与清单版本都改成 v1.2.0
 
 EOF
     xt_nodes_usage
@@ -268,6 +272,45 @@ create_zip() {
         zip)     ( cd "$srcdir" && zip -qr -X "$out" . ) ;;
         python3) ( cd "$srcdir" && python3 -m zipfile -c "$out" . ) ;;
         *)       xt_die "内部错误：未选择 zip 工具" ;;
+    esac
+    [ -s "$out" ] || xt_die "zip 打包失败：$out"
+}
+
+# create_tree_zip 把目录**连同顶层目录名**打成 zip（单文件交付包形态）。
+#
+# 解压后得到 `xuantong_release_<版本>/` 整个交付目录，而不是把几十个包散落到
+# 当前目录：避免用户误把单个节点包当成完整交付、或漏看 README.md。
+create_tree_zip() {
+    local out="$1" srcdir="$2"
+    local parent base
+    parent="$(cd "$(dirname "$srcdir")" && pwd)"
+    base="$(basename "$srcdir")"
+    mkdir -p "$(dirname "$out")"
+    rm -f "$out"
+    case "$ZIP_TOOL" in
+        zip)
+            ( cd "$parent" && zip -qr -X "$out" "$base" )
+            ;;
+        python3)
+            ( cd "$parent" && python3 - "$out" "$base" <<'PY'
+import os
+import sys
+import zipfile
+
+out, base = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(base):
+        dirs.sort()
+        files.sort()
+        for name in files:
+            path = os.path.join(root, name)
+            zf.write(path, path)
+PY
+            )
+            ;;
+        *)
+            xt_die "内部错误：未选择 zip 工具"
+            ;;
     esac
     [ -s "$out" ] || xt_die "zip 打包失败：$out"
 }
@@ -469,11 +512,11 @@ build_sdk_zip() {
 # build_dsh_plugin 把 DSH 插件打包产物放进交付目录。
 #
 # 默认现场打包（cd dsh-plugin-xuantong && npm run pack）：先校验 playbook 定义、
-# 跑插件单测，再出 zip（解压即用，含 INSTALL.md）与 npm tgz，保证交付的插件与
-# 本次源码一致。构建机没有 node/npm 时回落到插件目录里已构建好的 dist 产物；
-# 两者都没有则报错。--no-dsh-plugin 可整体跳过。
+# 跑插件单测，再出 zip（解压即用，含 INSTALL.md），保证交付的插件与本次源码一致。
+# npm pack 顺带产出的 tgz 只留在插件目录本地，不进交付包。构建机没有 node/npm 时
+# 回落到插件目录里已构建好的 dist 产物；两者都没有则报错。--no-dsh-plugin 可整体跳过。
 build_dsh_plugin() {
-    local rel="$1" pkgdir="$ROOT/$DSH_PLUGIN_DIR" ver zip tgz pb_count pack_log
+    local rel="$1" pkgdir="$ROOT/$DSH_PLUGIN_DIR" ver zip pb_count pack_log
 
     [ -f "$pkgdir/package.json" ] \
         || xt_die "缺少 DSH 插件目录 $DSH_PLUGIN_DIR（--no-dsh-plugin 可跳过）"
@@ -497,29 +540,21 @@ build_dsh_plugin() {
     fi
 
     zip="$pkgdir/dist/dsh-xuantong-$ver.zip"
-    tgz="$pkgdir/dist/local-dsh-xuantong-$ver.tgz"
     [ -f "$zip" ] || xt_die "缺少 DSH 插件安装包 $zip；先跑 cd $DSH_PLUGIN_DIR && npm run pack"
 
+    # 只交付 zip 一种形态：同时给 zip + npm tgz 会让用户不知道该装哪个。
     cp -f "$zip" "$rel/"
     DSH_PLUGIN_FILES="$(basename "$zip")"
-    if [ -f "$tgz" ]; then
-        cp -f "$tgz" "$rel/"
-        DSH_PLUGIN_FILES="$DSH_PLUGIN_FILES、$(basename "$tgz")"
-    fi
 
     DSH_PLUGIN_ROW="| \`$(basename "$zip")\` | 任意 DSH 宿主机 | DSH Web/Desktop 插件：解压后在 Plugins → Add plugin 选择目录，或 \`plugin_manager install_bundle\` 指向该目录；含 $pb_count 个红队场景编排、3 个 Agent 工具与 3 个技能 |"
-    if [ -f "$tgz" ]; then
-        DSH_PLUGIN_ROW="$DSH_PLUGIN_ROW
-| \`$(basename "$tgz")\` | 任意 DSH 宿主机 | npm 打包（Plugin Manager 安装 / 内部 registry 分发） |"
-    fi
 
     DSH_PLUGIN_SECTION="## DSH 插件（AI 作战编排）
 
-交付目录里的 \`dsh-xuantong-*.zip\` 是玄同的 DSH 插件（v$ver），与本次平台构建同源；配套的
-\`local-dsh-xuantong-*.tgz\` 是 npm 打包形态。
+交付目录里的 \`dsh-xuantong-*.zip\` 是玄同的 DSH 插件（v$ver），与本次平台构建同源，也是
+**唯一**的插件交付形态（npm tgz 只存在于插件源码目录的本地构建产物里，不随发版，避免误装）。
 
 - **安装**：解压后把目录放到任意位置，在 DSH 的 Plugins 页面选「Add plugin」指向该目录；
-  或执行 \`plugin_manager action=install_bundle target=<目录绝对路径>\`（也支持 npm tgz）。
+  或执行 \`plugin_manager action=install_bundle target=<目录绝对路径>\`。
 - **能力**：玄同作战台面板（会话/节点/审批 + 「作战编排」页签）、$pb_count 个红队场景 playbook、
   3 个 Agent 工具（xuantong / xuantong_ops / xuantong_report）、3 个技能，以及按 ATT&CK
   矩阵生成报告的数据包与提示词。
@@ -568,11 +603,14 @@ archive_release() {
 
     # 交付说明与校验和：客户拿到目录先看这两份。
     render_template "$RELEASE_STAGE/README-release.md" "$rel/README.md" "$delivered"
-    # .tgz 也要进校验和（zip 之外唯一一种插件包形态）。
     ( cd "$rel" && : > SHA256SUMS.txt &&
-      for f in *.zip *.tgz; do
+      for f in *.zip; do
           if [ -f "$f" ]; then sha256sum "$f" >> SHA256SUMS.txt; fi
       done )
+
+    # 单文件交付包：整个交付目录打成一个 zip（解压即得到 xuantong_release_<版本>/）。
+    local bundle="$outroot/xuantong_release_$VERSION.zip"
+    create_tree_zip "$bundle" "$rel"
 
     rm -rf "$STAGE"
     sdk_note=""
@@ -581,8 +619,9 @@ archive_release() {
     if [ "$WITH_DSH_PLUGIN" = 1 ]; then dsh_note=" + DSH 插件包"; fi
     xt_info "打包节点：$XT_SELECTED_NODES（$count 个节点包$sdk_note$dsh_note）"
     xt_info "交付目录：$rel"
-    xt_info "校验方式：cd $rel && sha256sum -c SHA256SUMS.txt"
-    xt_info "部署说明：$rel/README.md（master 部署细节见 master.zip 内的 README.md）"
+    xt_info "单文件交付包：$bundle（$(du -h "$bundle" | cut -f1)）"
+    xt_info "校验方式：cd $rel && sha256sum -c SHA256SUMS.txt；交付包本身可用 sha256sum $bundle"
+    xt_info "部署说明：$rel/README.md（逐个包的作用与部署顺序；master 细节见 master.zip 内的 README.md）"
 }
 
 resolve_path() {

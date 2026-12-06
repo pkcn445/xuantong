@@ -226,7 +226,7 @@ mise run test-frontend-e2e    # cd web-client && npm run test:e2e（Playwright�
 mise run build-master         # 单进程快速编译（产物 build/dist/bin/）
 mise run build                # = ./build.sh，容器内编译六个节点镜像（宿主机只需 Docker）
 mise run docker-up            # = ./build.sh up，构建并后台启动
-mise run release              # = ./build.sh release，交付目录（每节点一个 zip + SDK.zip）
+mise run release              # = ./build.sh release，单文件交付包（内含每节点 zip + SDK.zip）
 
 # 所有构建命令都支持按节点选择：master / http / pty / file / nc / proxy，缺省全部
 ./build.sh nodes              # 节点短名、别名、二进制、compose 服务一览
@@ -235,12 +235,12 @@ mise run release              # = ./build.sh release，交付目录（每节点�
 ./build.sh up|stop|restart|down|ps|logs [节点...]   # 容器生命周期（XT_PUBLIC_HOST 指定对外地址）
 ./build.sh backend master http -j 2   # 只编译选中节点（--trimpath 与镜像构建一致）
 ./build.sh release master http        # 前端(含 master 时)+后端+打包；只发选中节点
-./build.sh release --version v1.2.0   # 交付目录与包内清单版本都改成 v1.2.0
+./build.sh release --version v1.2.0   # 交付包名与包内清单版本都改成 v1.2.0
 ./build.sh package -n master -o /tmp/rel   # 只打包（-o/节点选择同上）
 ./build.sh frontend|clean             # 分步执行 / 清理
 ```
 
-节点选择也可用 `-n master,http`、`-a`，或环境变量 `XT_NODES=master,http`（命令行优先）。**缺省打包形态是带版本号的交付目录** `build/dist/xuantong_release_v1.0.0/`：每个节点一个 zip（`master.zip`、`http_bind_worker.zip`…）+ `SDK.zip` + **DSH 插件包**（`dsh-xuantong-<ver>.zip` 解压即用 + `local-dsh-xuantong-<ver>.tgz` npm 包，`package.sh` 现场跑 `dsh-plugin-xuantong` 的 `npm run pack`，与节点选择无关，`--no-dsh-plugin` 可跳过）+ `README.md` + `SHA256SUMS.txt`（含 `.zip` 与 `.tgz`）。**包根即安装根**：worker 包根是 `package.json` + `install.sh` + `config.json` + 二进制 + systemd 单元模板 + `install-systemd.sh`（监听器节点另有 `beacons/`、`tools/`），master 包与 SDK 包不带 `install.sh`。包内 `config.json` 是**无密钥初始配置模板**（六个密钥字段留空，目标机安装/首启时生成），`package.sh` 在打包期用这一版二进制对每份模板跑一次 `--init` 自证字段有效。**节点服务由 systemd 托管**：每个包带该节点的单元模板（`deploy/systemd/<二进制名>.service`）与单元安装器（`deploy/install-systemd.sh`），单元内容在目标机上由安装器渲染生成，仓库 `deploy/systemd/` 里的那份是唯一来源。旧的 `--combined`/`--split` 形态已删除。
+节点选择也可用 `-n master,http`、`-a`，或环境变量 `XT_NODES=master,http`（命令行优先）。**缺省打包形态是单文件交付包** `build/dist/xuantong_release_v1.0.0.zip`（解压得到同名交付目录）：目录内每个节点一个 zip（`master.zip`、`http_bind_worker.zip`…）+ `SDK.zip` + **DSH 插件包**（只交付 `dsh-xuantong-<ver>.zip` 解压即用一种形态，`package.sh` 现场跑 `dsh-plugin-xuantong` 的 `npm run pack`，npm tgz 只留在插件本地 dist、不随发版，与节点选择无关，`--no-dsh-plugin` 可跳过）+ `README.md`（逐个包作用说明）+ `SHA256SUMS.txt`（覆盖目录内全部 zip）。**包根即安装根**：worker 包根是 `package.json` + `install.sh` + `config.json` + 二进制 + systemd 单元模板 + `install-systemd.sh`（监听器节点另有 `beacons/`、`tools/`），master 包与 SDK 包不带 `install.sh`。包内 `config.json` 是**无密钥初始配置模板**（六个密钥字段留空，目标机安装/首启时生成），`package.sh` 在打包期用这一版二进制对每份模板跑一次 `--init` 自证字段有效。**节点服务由 systemd 托管**：每个包带该节点的单元模板（`deploy/systemd/<二进制名>.service`）与单元安装器（`deploy/install-systemd.sh`），单元内容在目标机上由安装器渲染生成，仓库 `deploy/systemd/` 里的那份是唯一来源。旧的 `--combined`/`--split` 形态已删除。
 
 **控制台前端内嵌进 master 二进制**（`go:embed`，见 `internal/master/webui`）：发版包与镜像都不再单独带前端目录，升级只换二进制，不会出现"二进制与磁盘产物版本错位"。构建顺序固定为 `frontend` → `backend master`：前端产物先同步到 `internal/master/webui/dist`，再由 `go:embed` 嵌进二进制；`backend.sh` 在该目录缺 `index.html` 时直接拒绝编译 master。
 

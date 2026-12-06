@@ -5,9 +5,11 @@
 - 目标平台：`linux/amd64`（worker 安装包另带 `arch` 声明，目标机架构不符会被安装器拒绝）
 - 本次交付包：{{DELIVERED}}
 
+> 交付物是一个压缩包 `xuantong_release_{{VERSION}}.zip`，解压后得到本目录
+> （`xuantong_release_{{VERSION}}/`）。目录内每个 zip 的用途见下方「交付清单」。
 > 玄同是授权红队 / 渗透测试工具，**只能**在取得明确书面授权的资产与隔离实验环境中使用。
 
-## 交付清单
+## 交付清单（每个包是做什么的）
 
 | 文件 | 装到哪 | 怎么用 |
 |---|---|---|
@@ -64,6 +66,12 @@
 
 ```bash
 sha256sum -c SHA256SUMS.txt
+```
+
+单文件交付包本身的校验（在解压前，于包所在目录执行）：
+
+```bash
+sha256sum xuantong_release_{{VERSION}}.zip
 ```
 
 逐个检查包内文件（可选）：
