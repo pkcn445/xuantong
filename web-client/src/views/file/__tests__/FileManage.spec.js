@@ -278,3 +278,54 @@ describe('文件管理页的插件分类', () => {
     expect(w.vm.pluginCategory).toBe('all')
   })
 })
+
+describe('文件管理页的对象列表分页与切节点竞态', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listSync.mockResolvedValue([])
+    listFiles.mockResolvedValue([])
+    listPlugins.mockResolvedValue([])
+    listPluginCategories.mockResolvedValue([])
+    listTrojans.mockResolvedValue([])
+    listCurlKeys.mockResolvedValue([])
+    listCredentials.mockResolvedValue([])
+  })
+
+  it('对象列表按每页条数分页，切分区回到第一页', async () => {
+    const rows = Array.from({ length: 120 }, (_, i) => ({ id: `s${i}`, name: `f${i}.txt`, size: 1 }))
+    listSync.mockResolvedValue(rows)
+    const w = await mountPage()
+    w.vm.bucket = 'sync'
+    await w.vm.loadCurrent()
+    await w.vm.$nextTick()
+
+    expect(w.vm.filtered).toHaveLength(120)
+    expect(w.vm.paged).toHaveLength(50)
+    w.vm.page = 3
+    await w.vm.$nextTick()
+    expect(w.vm.paged).toHaveLength(20)
+
+    // 切分区回到第一页，避免停在新分区的空页
+    w.vm.onBucketChange()
+    await w.vm.$nextTick()
+    expect(w.vm.page).toBe(1)
+    await w.vm.loadCurrent()
+    expect(w.vm.paged).toHaveLength(50)
+  })
+
+  it('切节点时旧请求的响应不覆盖新节点的列表', async () => {
+    const w = await mountPage()
+    let resolveOld
+    listSync.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+    listSync.mockResolvedValueOnce([{ id: 'n2', name: 'new.txt' }])
+
+    w.vm.workerId = 'file-a'
+    const oldLoad = w.vm.loadCurrent()
+    w.vm.workerId = 'file-b'
+    await w.vm.loadCurrent()
+    resolveOld([{ id: 'n1', name: 'old.txt' }])
+    await oldLoad
+
+    expect(w.vm.syncList.map((f) => f.name)).toEqual(['new.txt'])
+  })
+})

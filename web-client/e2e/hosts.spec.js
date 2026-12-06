@@ -253,5 +253,37 @@ test.describe('主机管理', () => {
     await expect(loadingSpin).toBeVisible()
     const loadingDuration = await loadingSpin.evaluate((el) => getComputedStyle(el).animationDuration)
     expect(loadingDuration).toBe('2s')
+
+    // 等待必须有出口：点「取消等待」立即收起等待条，不留下悬挂的轮询
+    await wait.getByRole('button', { name: '取消等待' }).click()
+    await expect(page.locator('.dir-wait')).toHaveCount(0)
+    await expect(page.locator('.dir-stale')).toHaveCount(0)
+    await expect(page.locator('.dir-error')).toContainText('已取消等待')
+  })
+
+  test('文件管理：大目录按每页 100 条分页，可过滤也可翻页', async ({ page }) => {
+    const dirs = Array.from({ length: 250 }, (_, i) => `dir-${String(i).padStart(3, '0')}*0*drwxr-xr-x`)
+    await openConsole(page, {
+      overrides: {
+        '/c2/getfilelist': () => ({ code: 200, message: 'ok', data: { path: 'C:\\', content: [dirs, []] } })
+      }
+    })
+    await page.goto('/#/host/host-win-01')
+    await page.getByRole('tab', { name: /文件管理/ }).click()
+
+    const dirTable = page.locator('.file-table').first()
+    await expect(page.locator('.dt-count')).toContainText('共 250 项')
+    await expect(dirTable.locator('.el-table__row')).toHaveCount(100)
+
+    // 过滤后只剩命中项，并回到第一页
+    await page.locator('.dir-filter input').fill('dir-249')
+    await expect(dirTable.locator('.el-table__row')).toHaveCount(1)
+    await page.locator('.dir-filter input').fill('')
+    await expect(dirTable.locator('.el-table__row')).toHaveCount(100)
+
+    // 翻到最后一页只剩 50 条
+    await page.locator('.dir-pager .btn-next').click()
+    await page.locator('.dir-pager .btn-next').click()
+    await expect(dirTable.locator('.el-table__row')).toHaveCount(50)
   })
 })

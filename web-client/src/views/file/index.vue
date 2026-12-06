@@ -29,7 +29,7 @@
         <!-- 分区与操作 -->
         <div class="panel">
           <div class="panel-body bar-row">
-            <el-radio-group v-model="bucket" size="small" @change="loadCurrent">
+            <el-radio-group v-model="bucket" size="small" @change="onBucketChange">
               <el-radio-button value="sync">回传文件</el-radio-button>
               <el-radio-button value="file">文件存储</el-radio-button>
               <el-radio-button value="plugin">插件</el-radio-button>
@@ -99,7 +99,7 @@
                 <el-table
                   :key="tableKey"
                   v-loading="loading"
-                  :data="filtered"
+                  :data="paged"
                   size="small"
                   height="100%"
                   empty-text=" "
@@ -199,6 +199,17 @@
                     </div>
                   </template>
                 </el-table>
+              </div>
+              <div v-if="filtered.length > pageSize" class="pager">
+                <el-pagination
+                  background
+                  size="small"
+                  layout="total, sizes, prev, pager, next"
+                  :total="filtered.length"
+                  :page-sizes="[20, 50, 100, 200]"
+                  v-model:current-page="page"
+                  v-model:page-size="pageSize"
+                />
               </div>
             </div>
           </div>
@@ -509,6 +520,13 @@ export default {
       bucket: 'sync',
       keyword: '',
       selection: [],
+      // 对象列表分页：四个分区都可能是上千条（回传文件尤其），只渲染当前页
+      page: 1,
+      pageSize: 50,
+      // 请求序号：切换节点/分区后旧响应必须丢弃，避免旧节点的列表显示在新节点下
+      reqSeq: 0,
+      curlSeq: 0,
+      credSeq: 0,
       syncList: [],
       fileList: [],
       pluginList: [],
@@ -608,6 +626,15 @@ export default {
       if (!k) return list
       return list.filter((f) => String(f.name || f.filename || '').toLowerCase().includes(k))
     },
+    // 分页切片：大数据量只渲染当前页，避免整表铺开
+    paged() {
+      const start = (this.page - 1) * this.pageSize
+      return this.filtered.slice(start, start + this.pageSize)
+    },
+    // 分区变化会增删列（插件/后门产物列不同），切换分区或断点时重建表格避免列错位
+    tableKey() {
+      return `${this.bucket}-${this.isMobile ? 'm' : 'd'}${this.isTablet ? 't' : 'd'}`
+    },
     // 凭据本按用户名过滤（与对象分区的名称过滤各用各的关键词框）。
     filteredCredentials() {
       const k = (this.credKeyword || '').trim().toLowerCase()
@@ -629,6 +656,20 @@ export default {
       // 插件元数据没有大小字段，标题只显示条数，避免“共 N 项 · N 项”
       if (this.bucket === 'plugin') return ''
       return formatSize(this.filtered.reduce((s, f) => s + (f.size || 0), 0))
+    }
+  },
+  watch: {
+    // 过滤条件或每页条数变化后回到第一页，避免停在越界的空页
+    keyword() {
+      this.selection = []
+      this.page = 1
+    },
+    // 翻页后看不见的行不能还留在勾选里，否则批量操作会作用到当前页之外
+    page() {
+      this.selection = []
+    },
+    pageSize() {
+      this.page = 1
     }
   },
   async created() {
@@ -671,25 +712,53 @@ export default {
     },
     onPluginCategoryChange() {
       this.selection = []
+      this.page = 1
+    },
+    /** 切换分区：清空选择、回到第一页，再拉取对应分区。 */
+    onBucketChange() {
+      this.selection = []
+      this.page = 1
+      this.loadCurrent()
     },
     async loadCurrent() {
       if (!this.workerId) return
+      const seq = ++this.reqSeq
+      const bucket = this.bucket
       // 切换分区/节点后先清空选择与目标列表，避免旧分区的选中项参与批量操作，
       // 也避免请求失败时把上一个分区的数据展示成当前分区。
       this.selection = []
-      if (this.bucket === 'sync') this.syncList = []
-      else if (this.bucket === 'file') this.fileList = []
-      else if (this.bucket === 'plugin') this.pluginList = []
+      if (bucket === 'sync') this.syncList = []
+      else if (bucket === 'file') this.fileList = []
+      else if (bucket === 'plugin') this.pluginList = []
       else this.trojanList = []
       this.loading = true
       try {
-        if (this.bucket === 'sync') this.syncList = await listSync(this.workerId)
-        else if (this.bucket === 'file') this.fileList = await listFiles(this.workerId)
-        else if (this.bucket === 'plugin') this.pluginList = await listPlugins(this.workerId)
-        else this.trojanList = await listTrojans(this.workerId)
+        if (bucket === 'sync') {
+          const list = await listSync(this.workerId)
+          if (seq === this.reqSeq) this.syncList = list
+        } else if (bucket === 'file') {
+          const list = await listFiles(this.workerId)
+          if (seq === this.reqSeq) this.fileList = list
+        } else if (bucket === 'plugin') {
+          const list = await listPlugins(this.workerId)
+          if (seq === this.reqSeq) this.pluginList = list
+        } else {
+          const list = await listTrojans(this.workerId)
+          if (seq === this.reqSeq) this.trojanList = list
+        }
+      } catch (e) {
+        /* 请求层已提示：保留已清空的列表，避免把别的分区/节点数据当成本次结果 */
       } finally {
-        this.loading = false
+        if (seq === this.reqSeq) {
+          this.loading = false
+          this.clampPage()
+        }
       }
+    },
+    /** 删除/刷新后当前页可能越界：回退到最后一页，避免表格空白。 */
+    clampPage() {
+      const pages = Math.max(1, Math.ceil(this.filtered.length / this.pageSize))
+      if (this.page > pages) this.page = pages
     },
     /** 页头刷新按钮：按当前页签刷新对应数据。 */
     refreshCurrent() {
@@ -707,6 +776,7 @@ export default {
       this.curlKeys = []
       this.transfers = []
       this.selection = []
+      this.page = 1
       this.loadCurrent()
       this.loadCurlKeys()
       this.loadCredentials()
@@ -764,10 +834,15 @@ export default {
       } catch (e) {
         return
       }
-      if (this.bucket === 'sync') await deleteSync(row.id, this.workerId)
-      else if (this.bucket === 'file') await deleteFile(row.id, this.workerId)
-      else if (this.bucket === 'plugin') await deletePlugin(row.id, this.workerId)
-      else await deleteTrojan(row.id, this.workerId)
+      try {
+        if (this.bucket === 'sync') await deleteSync(row.id, this.workerId)
+        else if (this.bucket === 'file') await deleteFile(row.id, this.workerId)
+        else if (this.bucket === 'plugin') await deletePlugin(row.id, this.workerId)
+        else await deleteTrojan(row.id, this.workerId)
+      } catch (e) {
+        // 请求层已提示：不谎报成功、也不刷新
+        return
+      }
       this.$message({ message: '已删除', type: 'success' })
       this.loadCurrent()
     },
@@ -787,6 +862,7 @@ export default {
         this.$message({ message: res.message || '插件包已上传并登记', type: 'success' })
         this.bucket = 'plugin'
         this.pluginCategory = 'all'
+        this.page = 1
         this.loadCurrent()
       } catch (e) {
         option.onError && option.onError(e)
@@ -809,6 +885,7 @@ export default {
         })
         this.$message({ message: '文件已上传到文件管理节点', type: 'success' })
         this.bucket = 'file'
+        this.page = 1
         this.loadCurrent()
       } catch (e) {
         option.onError && option.onError(e)
@@ -852,10 +929,14 @@ export default {
         this.curlError = ''
         return
       }
+      const seq = ++this.curlSeq
       try {
-        this.curlKeys = await listCurlKeys(this.workerId)
+        const list = await listCurlKeys(this.workerId)
+        if (seq !== this.curlSeq) return
+        this.curlKeys = list
         this.curlError = ''
       } catch (e) {
+        if (seq !== this.curlSeq) return
         // 节点未升级时静默失败：提示就地展示，不打断同页其它操作。
         this.curlKeys = []
         this.curlError = (e && e.message) || '查询临时上传凭证失败'
@@ -874,10 +955,14 @@ export default {
         this.credError = ''
         return
       }
+      const seq = ++this.credSeq
       try {
-        this.credentials = await listCredentials(this.workerId)
+        const list = await listCredentials(this.workerId)
+        if (seq !== this.credSeq) return
+        this.credentials = list
         this.credError = ''
       } catch (e) {
+        if (seq !== this.credSeq) return
         this.credentials = []
         this.credError = (e && e.message) || '查询凭据本失败'
       }
@@ -899,7 +984,7 @@ export default {
         const data = await getCredentialSecret(this.workerId, row.id)
         this.credSecrets = { ...this.credSecrets, [row.id]: data.secret || '' }
       } catch (e) {
-        this.$message({ message: (e && e.message) || '读取凭据明文失败', type: 'error' })
+        /* 请求层已提示，这里不再弹第二次 */
       }
     },
     /** 复制已取回的明文。 */
@@ -1019,6 +1104,13 @@ export default {
   align-items: center;
   flex-wrap: wrap;
   gap: 9px;
+}
+/* 分区分页：卡片底部固定一行，表格吸收剩余高度 */
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 16px;
+  border-top: 1px solid var(--c2-border);
 }
 .plugin-name {
   display: flex;

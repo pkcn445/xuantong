@@ -142,7 +142,7 @@
                 <el-button size="small" :loading="sending" @click="run('help')">可用指令</el-button>
                 <el-button v-if="canDanger" size="small" icon="el-icon-delete" @click="clearLog">清空日志</el-button>
                 <span class="text-3" style="font-size: 11.5px; margin-left: auto">
-                  任务异步下发，页面每 4 秒拉取执行日志
+                  任务异步下发，停留在本页签时每 4 秒拉取一次执行日志
                 </span>
               </div>
             </div>
@@ -200,7 +200,7 @@
               <span class="lb-label">文件管理节点</span>
               <node-select v-model="fileWorkerId" kind="file" placeholder="选择文件管理节点" style="width: 220px" @change="onFileNodeChange" />
               <el-input v-model="pathInput" size="small" class="path-input mono" placeholder="主机目录，如 /tmp 或 C:\Users" @keyup.enter="goPath(pathInput)" />
-              <el-button size="small" icon="el-icon-refresh" @click="loadDir(true)">刷新</el-button>
+              <el-button size="small" icon="el-icon-refresh" :disabled="dirWaiting" @click="loadDir(true)">刷新</el-button>
               <el-button size="small" icon="el-icon-top" @click="goUp">上级</el-button>
               <el-button size="small" icon="el-icon-folder-add" @click="createDir">新建目录</el-button>
               <el-button size="small" type="primary" icon="el-icon-upload2" :disabled="!fileWorkerId" @click="openFilePick">
@@ -219,10 +219,22 @@
               <span class="dw-spinner" aria-hidden="true" />
               <span class="dw-text">正在等待目标主机回报目录…</span>
               <span class="dw-meta mono">休眠间隔 {{ dirWaitSleep }}s · 已等待 {{ dirWaitedSec }}s / 最长 {{ dirWaitBudgetSec }}s</span>
-              <span class="dw-hint text-3">等待期间可正常使用其他功能；离开本页会自动停止等待</span>
+              <span class="dw-hint text-3">{{ host.online ? '可继续使用其他功能；离开本页自动停止' : '主机离线，任务会在其上线后执行' }}</span>
+              <el-button class="dw-cancel" size="small" plain @click="cancelDirWait">取消等待</el-button>
+            </div>
+            <!-- 列表内容仍属于上一个目录（超时 / 取消 / 请求失败）：行操作必须禁用，
+                 否则在旧列表上点「进入」会拼出 C:\a\a 这类重复路径 -->
+            <div v-if="dirStale" class="dir-stale" role="alert">
+              <el-icon class="text-warn"><WarningFilled /></el-icon>
+              <div class="ds-main">
+                <span class="ds-text">{{ dirError || `「${currentPath}」的目录内容尚未回显` }}</span>
+                <span class="ds-sub text-3">下方列表是「{{ listingPath }}」上一次回显的内容，操作已禁用</span>
+              </div>
+              <el-button size="small" type="primary" link @click="retryDir">重试</el-button>
+              <el-button size="small" link @click="backToListed">返回「{{ listingPath }}」</el-button>
             </div>
             <el-alert
-              v-if="dirError"
+              v-if="dirError && !dirStale"
               class="dir-error"
               :title="dirError"
               type="warning"
@@ -231,8 +243,27 @@
               @close="dirError = ''"
             />
 
+            <!-- 目录工具条：总数 + 过滤。大目录先过滤再分页，避免一次渲染上千行 -->
+            <div class="dir-tools">
+              <span class="dt-count text-3">
+                共 {{ dirCounts.total }} 项 · {{ dirCounts.dirs }} 个文件夹 / {{ dirCounts.files }} 个文件<template
+                  v-if="dirFiltered"
+                > · 命中 {{ filteredEntries.length }} 项</template>
+              </span>
+              <div class="dt-spacer" />
+              <el-checkbox v-model="showFoldersOnly" size="small">仅看文件夹</el-checkbox>
+              <el-input
+                v-model="dirKeyword"
+                size="small"
+                class="dir-filter"
+                placeholder="按名称过滤"
+                prefix-icon="el-icon-search"
+                clearable
+              />
+            </div>
+
             <div class="fill-table file-table">
-              <el-table :key="tableKey + '-dir'" v-loading="fileLoading" :data="entries" size="small" height="100%" empty-text=" " style="width: 100%">
+              <el-table :key="tableKey" v-loading="fileLoading" :data="pagedEntries" size="small" height="100%" empty-text=" " style="width: 100%">
                 <el-table-column label="名称" :min-width="isMobile ? 150 : 240">
                   <template #default="{ row }">
                     <div class="f-name">
@@ -251,26 +282,38 @@
                 </el-table-column>
                 <el-table-column label="操作" :width="isMobile ? 120 : 150" :fixed="isMobile ? false : 'right'">
                   <template #default="{ row }">
-                    <el-button v-if="row.dir" link size="small" @click="enterDir(row)">进入</el-button>
-                    <el-button v-else link size="small" @click="downloadHostFile(row)">回传</el-button>
-                    <el-button link size="small" class="text-danger" @click="removeHostFile(row)">删除</el-button>
+                    <el-button v-if="row.dir" link size="small" :disabled="dirBusy" @click="enterDir(row)">进入</el-button>
+                    <el-button v-else link size="small" :disabled="dirBusy" @click="downloadHostFile(row)">回传</el-button>
+                    <el-button link size="small" class="text-danger" :disabled="dirBusy" @click="removeHostFile(row)">删除</el-button>
                   </template>
                 </el-table-column>
                 <template #empty>
                   <div class="table-empty">
                     <el-icon><FolderOpened /></el-icon>
-                    <span>{{ dirWaiting ? '正在等待目标主机回报目录…' : '该目录暂无内容' }}</span>
+                    <span>{{ dirEmptyText }}</span>
                   </div>
                 </template>
               </el-table>
             </div>
+            <div v-if="filteredEntries.length > dirPageSize" class="dir-pager">
+              <el-pagination
+                background
+                size="small"
+                layout="total, sizes, prev, pager, next"
+                :total="filteredEntries.length"
+                :page-sizes="[100, 200, 500, 1000]"
+                v-model:current-page="dirPage"
+                v-model:page-size="dirPageSize"
+              />
+            </div>
 
             <div class="log-head sync-head">
               <span class="ds-title" style="margin: 0">回传文件（sync 分区）</span>
+              <span class="text-3" style="font-size: 11.5px">共 {{ syncFiles.length }} 项</span>
               <el-button size="small" icon="el-icon-refresh" @click="loadSync" :disabled="!fileWorkerId">刷新</el-button>
             </div>
             <div class="fill-table file-table sync-table">
-              <el-table :key="tableKey + '-sync'" v-loading="syncLoading" :data="syncFiles" size="small" height="100%" style="width: 100%">
+              <el-table :key="tableKey" v-loading="syncLoading" :data="pagedSync" size="small" height="100%" style="width: 100%">
                 <el-table-column label="文件名" :min-width="isMobile ? 170 : 220">
                   <template #default="{ row }"><span class="mono ellipsis">{{ row.name }}</span></template>
                 </el-table-column>
@@ -292,6 +335,16 @@
                   </div>
                 </template>
               </el-table>
+            </div>
+            <div v-if="syncFiles.length > syncPageSize" class="dir-pager sync-pager">
+              <el-pagination
+                background
+                size="small"
+                layout="total, prev, pager, next"
+                :total="syncFiles.length"
+                v-model:current-page="syncPage"
+                v-model:page-size="syncPageSize"
+              />
             </div>
           </el-tab-pane>
 
@@ -456,6 +509,8 @@ export default {
       fileLoaded: false,
       currentPath: '',
       pathInput: '',
+      // 当前 dirs/files 实际属于哪个目录：等待/取消/超时后据此判断表格内容是否仍是旧目录
+      listingPath: '',
       // 目录请求序号：导航过快时旧请求/旧轮询不得覆盖或取消新请求
       dirSeq: 0,
       dirs: [],
@@ -474,6 +529,15 @@ export default {
       // 页面隐藏时暂停轮询：把暂停时长从等待计时里扣掉，避免后台标签页耗尽等待预算
       dirPausedAt: 0,
       dirTickTimer: null,
+      // 目录/回传列表的过滤与分页：大目录只渲染当前页，避免一次铺上千行
+      dirKeyword: '',
+      showFoldersOnly: false,
+      dirPage: 1,
+      dirPageSize: 100,
+      syncPage: 1,
+      syncPageSize: 50,
+      // 回传文件列表的请求序号：切文件节点时旧响应不得覆盖新列表
+      syncSeq: 0,
       nowSec: Math.floor(Date.now() / 1000),
       uploadLoading: false,
       syncFiles: [],
@@ -608,6 +672,66 @@ export default {
     entries() {
       return this.dirs.concat(this.files)
     },
+    /**
+     * 表格里的内容是否还属于「上一个目录」。
+     *
+     * 目录列举是异步任务，等待超时、取消等待或请求失败后 currentPath 已经指向
+     * 新目录，而 dirs/files 仍是旧目录的结果。此时若允许点「进入」，拼出来的是
+     * `C:\a\a` 这类重复路径（旧列表里的 a 被又一次拼到新路径后面），
+     * 所以必须靠这个标志禁用行操作。
+     *
+     * 请求在途与等待回显期间 fileLoading 均为 true（等待结果靠它维持表格遮罩），
+     * 因此这里只在「已经彻底停下」时才判定为过期，避免导航时闪一下提示条。
+     */
+    dirStale() {
+      return !this.fileLoading && !!this.listingPath && this.currentPath !== this.listingPath
+    },
+    /** 目录行操作是否应当禁用：请求在途、等待回显中，或列表仍是旧目录的内容。 */
+    dirBusy() {
+      return this.fileLoading || this.dirStale
+    },
+    /**
+     * 空表提示：等待 / 取消 / 超时后不能用「该目录暂无内容」，
+     * 否则会被读成「目录是空的」，掩盖内容其实还没回显。
+     */
+    dirEmptyText() {
+      if (this.dirWaiting) return '正在等待目标主机回报目录…'
+      if (this.dirStale || this.dirError) return '目录内容尚未回显'
+      if (this.dirFiltered) return '没有匹配的条目'
+      return '该目录暂无内容'
+    },
+    // 断点变化时列会增删，重建表格避免表头与单元格错位（与主机列表同一套口径）
+    tableKey() {
+      return `${this.isMobile ? 'm' : 'd'}${this.isTablet ? 't' : 'd'}`
+    },
+    dirCounts() {
+      return { total: this.entries.length, dirs: this.dirs.length, files: this.files.length }
+    },
+    /** 是否处于过滤状态（用于计数文案与空表提示）。 */
+    dirFiltered() {
+      return !!(this.dirKeyword || this.showFoldersOnly)
+    },
+    /**
+     * 目录过滤：文件夹优先的顺序保持不变，只按名称与类型筛选。
+     * 大目录（几万条）先过滤再分页，表格只渲染当前页。
+     */
+    filteredEntries() {
+      if (!this.dirFiltered) return this.entries
+      const k = String(this.dirKeyword || '').trim().toLowerCase()
+      return this.entries.filter((e) => {
+        if (this.showFoldersOnly && !e.dir) return false
+        if (k && !String(e.name || '').toLowerCase().includes(k)) return false
+        return true
+      })
+    },
+    pagedEntries() {
+      const start = (this.dirPage - 1) * this.dirPageSize
+      return this.filteredEntries.slice(start, start + this.dirPageSize)
+    },
+    pagedSync() {
+      const start = (this.syncPage - 1) * this.syncPageSize
+      return this.syncFiles.slice(start, start + this.syncPageSize)
+    },
     onlineMinutes() {
       if (!this.host.aliveTime) return 0
       // nowSec 由日志轮询刷新，避免这里读 Date.now() 却没有响应式依赖而长期不更新
@@ -625,7 +749,24 @@ export default {
         this.loadDir(false)
         this.loadSync()
       }
-      if (val === 'cmd') this.$nextTick(() => this.scrollLogToBottom())
+      if (val === 'cmd') {
+        // 日志轮询只在指令页签跑：切过来立刻补一次，不做无谓的后台拉取
+        this.refreshLogs()
+        this.$nextTick(() => this.scrollLogToBottom())
+      }
+    },
+    // 过滤条件或每页条数变化后回到第一页，避免停在越界的空页
+    dirKeyword() {
+      this.dirPage = 1
+    },
+    showFoldersOnly() {
+      this.dirPage = 1
+    },
+    dirPageSize() {
+      this.dirPage = 1
+    },
+    syncPageSize() {
+      this.syncPage = 1
     },
     // 新日志到达时，只有用户本来就在底部才自动跟随，避免打断向上翻阅
     lines() {
@@ -649,7 +790,7 @@ export default {
     if (fileNodes.length) {
       this.fileWorkerId = (fileNodes.find((w) => w.online) || fileNodes[0]).id
     }
-    this.logTimer = setInterval(this.refreshLogs, 4000)
+    this.logTimer = setInterval(this.tickLogs, 4000)
   },
   mounted() {
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onPageVisibility)
@@ -703,6 +844,23 @@ export default {
         this.nowSec = Math.floor(Date.now() / 1000)
         this.logLoading = false
       }
+    },
+    /**
+     * 日志轮询节拍。
+     *
+     * /c2/gettasklog 返回该主机全部任务的完整结果（含插件截图这类大正文），
+     * 所以只在「指令执行」页签可见时拉取：其它页签既不展示日志，也不该为它
+     * 付出带宽与解析成本；目录回显等待有自己的轮询（pollDirOnce）。
+     * 其它页签只推进 nowSec，保证侧栏「在线分钟」照常走。
+     */
+    tickLogs() {
+      if (!this.host.id) return
+      const hidden = typeof document !== 'undefined' && document.hidden
+      if (this.tab === 'cmd' && !hidden) {
+        this.refreshLogs()
+        return
+      }
+      this.nowSec = Math.floor(Date.now() / 1000)
     },
     async run(line) {
       const cmd = typeof line === 'string' ? line.trim() : (this.cmd || '').trim()
@@ -892,11 +1050,20 @@ export default {
       const b = String(base || '/').replace(/\/$/, '')
       return b + '/' + name
     },
-    goPath(path) {
+    /**
+     * 切换目录。
+     *
+     * 默认缓存优先（force=false）：worker 里已有该目录的列举结果时直接回显，
+     * 只有从未列过的目录才下发 0xA4。用 force=true 会在每次翻目录时都重新
+     * 排队一条任务——回显要等后门下一次心跳（≈ sleep_time），还会把节点的
+     * 任务队列灌满。只有「刷新」与「重试」才强制刷新。
+     */
+    goPath(path, force = false) {
       if (!path) return
       this.currentPath = path
       this.pathInput = path
-      this.loadDir(true)
+      this.dirPage = 1
+      this.loadDir(!!force)
     },
     goUp() {
       if (this.isWindows) {
@@ -913,6 +1080,8 @@ export default {
       }
     },
     enterDir(row) {
+      // 等待回显中或列表仍是旧目录内容时，拼接会拼出 C:\a\a 这类重复路径
+      if (this.dirBusy) return
       this.goPath(this.joinPath(this.currentPath, row.name))
     },
     /**
@@ -932,6 +1101,12 @@ export default {
     async loadDir(force) {
       if (!this.host.id) return
       const path = this.currentPath
+      // 同一路径的列举任务已在队列里：再点「刷新」只会重复下发一条 0xA4，
+      // 任务日志里叠出一串同路径记录，也不会让回显更早回来。
+      if (force && this.dirWaiting && this.dirWaitPath === path) {
+        this.$message({ message: `「${path}」的目录列举任务已在队列中，正在等待回显`, type: 'info' })
+        return
+      }
       const seq = ++this.dirSeq
       this.pathInput = path
       // 新一轮导航：静默收掉上一轮等待，再按本次休眠间隔重新计时
@@ -945,11 +1120,19 @@ export default {
         if (seq !== this.dirSeq) return
         const parsed = parseHostDir(res)
         if (parsed.cached) {
+          this.listingPath = path
           this.dirs = parsed.dirs
           this.files = parsed.files
+          this.clampDirPage()
         } else {
           keepLoading = true
           this.startDirWait(path, baseline)
+        }
+      } catch (e) {
+        // 请求失败（节点离线、节点任务队列满等）：不进入等待，但旧列表要置为过期，
+        // 由 dirStale 禁用行操作，避免用户继续在旧目录内容上点击。
+        if (seq === this.dirSeq) {
+          this.dirError = '目录列举请求失败：' + ((e && e.message) || '请稍后重试')
         }
       } finally {
         // 只有当前请求才能收掉 loading，旧请求完成时不能影响新导航
@@ -1028,8 +1211,10 @@ export default {
           if (seq !== this.dirSeq || !this.dirWaiting) return
           const parsed = parseHostDir(res)
           if (parsed.cached) {
+            this.listingPath = path
             this.dirs = parsed.dirs
             this.files = parsed.files
+            this.clampDirPage()
             this.finishDirWait()
             return
           }
@@ -1045,6 +1230,10 @@ export default {
     },
     /** 浏览器标签页隐藏时暂停轮询，回到前台再继续；暂停时长不计入等待预算。 */
     onPageVisibility() {
+      // 回到前台且停在指令页签：立刻补一次日志，不等下一个轮询节拍
+      if (typeof document !== 'undefined' && !document.hidden && this.tab === 'cmd' && this.host.id) {
+        this.refreshLogs()
+      }
       if (!this.dirWaiting) return
       if (document.hidden) {
         this.dirPausedAt = Date.now()
@@ -1061,6 +1250,54 @@ export default {
       this.startDirTicker()
       this.scheduleDirPoll()
     },
+    /** 分页越界回退：删除条目后当前页可能已经空了。 */
+    clampDirPage() {
+      const pages = Math.max(1, Math.ceil(this.filteredEntries.length / this.dirPageSize))
+      if (this.dirPage > pages) this.dirPage = pages
+    },
+    clampSyncPage() {
+      const pages = Math.max(1, Math.ceil(this.syncFiles.length / this.syncPageSize))
+      if (this.syncPage > pages) this.syncPage = pages
+    },
+    /**
+     * 取消目录回显等待。
+     *
+     * 0xA4 任务下发后无法从本页撤回（任务仍可能在节点队列里执行、结果进执行日志），
+     * 这里只停止本地轮询与计时，并把路径退回已回显内容的目录，避免出现
+     * 「路径写着新目录、列表还是旧目录」的错位状态。
+     */
+    cancelDirWait() {
+      const pending = this.dirWaitPath
+      this.dirSeq++ // 让在途请求与后续轮询结果失效
+      this.finishDirWait()
+      this.dirError = ''
+      if (this.listingPath && this.listingPath !== this.currentPath) {
+        const back = this.listingPath
+        this.currentPath = back
+        this.pathInput = back
+        this.$message({ message: `已取消等待，目录已回到「${back}」；「${pending}」的列举任务可能仍在队列中`, type: 'info' })
+        return
+      }
+      // 还没有任何目录回显过（首次进入就取消）：表格是空的，提示要写明原因，
+      // 否则空表会被读成「该目录暂无内容」。
+      this.dirError = `已取消等待「${pending}」的目录回显；任务可能仍在队列中执行，可点「刷新」重试`
+      this.$message({ message: `已取消等待「${pending}」的目录回显`, type: 'info' })
+    },
+    /** 目录内容仍是上一个目录时重试当前路径：force=true 重新下发列举任务。 */
+    retryDir() {
+      this.dirError = ''
+      this.loadDir(true)
+    },
+    /** 放弃当前路径，退回已回显内容的目录（不再请求，列表就是它的结果）。 */
+    backToListed() {
+      const back = this.listingPath
+      if (!back) return
+      this.dirSeq++
+      this.finishDirWait()
+      this.dirError = ''
+      this.currentPath = back
+      this.pathInput = back
+    },
     async createDir() {
       try {
         const { value } = await this.$prompt('请输入目录名称', '新建目录', {
@@ -1068,9 +1305,13 @@ export default {
           cancelButtonText: '取消',
           inputValidator: (v) => (v && v.trim() ? true : '目录名不能为空')
         })
-        await createHostDir(this.host.id, this.currentPath, value.trim(), this.host.osType)
-        this.$message({ message: '创建目录任务已下达', type: 'success' })
-        setTimeout(() => this.loadDir(true), 1500)
+        try {
+          await createHostDir(this.host.id, this.currentPath, value.trim(), this.host.osType)
+        } catch (e) {
+          return
+        }
+        // 任务要等后门下一次心跳才执行；此刻强制刷新只会再排一条 0xA4 且回显旧内容
+        this.$message({ message: '创建目录任务已入队，执行完成后可点「刷新」查看', type: 'success' })
       } catch (e) {
         /* 用户取消 */
       }
@@ -1094,16 +1335,25 @@ export default {
       }
     },
     async downloadHostFile(row) {
+      if (this.dirBusy) return
       if (!this.fileWorkerId) {
         this.$message({ message: '请先选择文件管理节点', type: 'warning' })
         return
       }
       const path = this.joinPath(this.currentPath, row.name)
-      await downloadFromHost(this.host.id, path, this.fileWorkerId)
-      this.$message({ message: '回传任务已下达，完成后可在下方回传文件列表下载', type: 'success' })
+      try {
+        await downloadFromHost(this.host.id, path, this.fileWorkerId)
+      } catch (e) {
+        // 请求层已提示；这里不再弹第二次，也不谎报成功
+        return
+      }
+      this.$message({ message: '回传任务已入队，完成后回传文件列表里会出现该文件（可点「刷新」）', type: 'success' })
+      // 后门要等下一次心跳才执行：短睡眠时这一次刷新就能看到结果，长睡眠时由「刷新」兜底
       setTimeout(this.loadSync, 2000)
     },
     async removeHostFile(row) {
+      // 旧目录的行在用于「删除」时会把新目录里的同名文件当目标，必须先挡住
+      if (this.dirBusy) return
       try {
         await this.$confirm(`确认删除主机文件「${row.name}」？`, '删除确认', {
           type: 'warning',
@@ -1113,17 +1363,28 @@ export default {
       } catch (e) {
         return
       }
-      await deleteHostFile(this.host.id, this.joinPath(this.currentPath, row.name))
-      this.$message({ message: '删除任务已下达', type: 'success' })
-      setTimeout(() => this.loadDir(true), 1500)
+      try {
+        await deleteHostFile(this.host.id, this.joinPath(this.currentPath, row.name))
+      } catch (e) {
+        return
+      }
+      // 任务要等后门下一次心跳才执行；此刻强制刷新只会再排一条 0xA4 并回显删除前的内容
+      this.$message({ message: '删除任务已入队，执行完成后可点「刷新」查看', type: 'success' })
     },
     async loadSync() {
       if (!this.fileWorkerId) return
+      // 切文件节点时旧节点的响应可能后到：按序号丢弃，避免串列表
+      const seq = ++this.syncSeq
       this.syncLoading = true
       try {
-        this.syncFiles = await listSync(this.fileWorkerId)
+        const list = await listSync(this.fileWorkerId)
+        if (seq !== this.syncSeq) return
+        this.syncFiles = list
+        this.clampSyncPage()
+      } catch (e) {
+        /* 请求层已提示：保留上一次列表 */
       } finally {
-        this.syncLoading = false
+        if (seq === this.syncSeq) this.syncLoading = false
       }
     },
     async downloadSync(row) {
@@ -1511,6 +1772,61 @@ export default {
 }
 .dw-hint {
   margin-left: auto;
+  font-size: 11.5px;
+}
+.dw-cancel {
+  flex: none;
+}
+/* 目录工具条：总数与过滤，排在表格上方 */
+.dir-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+}
+.dt-count {
+  min-width: 0;
+}
+.dt-spacer {
+  flex: 1;
+}
+.dir-filter {
+  width: 170px;
+}
+.dir-pager {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0 0;
+  flex: none;
+}
+.sync-pager {
+  padding-top: 6px;
+}
+/* 列表内容过期条：解释「路径已切换但内容仍是旧目录」，并给重试/返回入口 */
+.dir-stale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 7px 12px;
+  margin-bottom: 11px;
+  border: 1px solid rgba(245, 165, 36, 0.28);
+  border-radius: var(--c2-radius-sm);
+  background: var(--c2-warn-a);
+  font-size: 12.5px;
+}
+.ds-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ds-text {
+  color: var(--c2-text);
+}
+.ds-sub {
   font-size: 11.5px;
 }
 .dir-error {

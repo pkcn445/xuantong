@@ -1235,6 +1235,13 @@ html.dark {
 .el-button.is-link.text-danger:hover {
   color: #ff7a7e;
 }
+/* 危险色行内按钮被禁用时必须一起变灰：否则看起来可点、点下去没反应 */
+.el-button.is-link.text-danger.is-disabled,
+.el-button.is-link.text-danger.is-disabled:hover,
+.el-button.is-link.danger-text.is-disabled,
+.el-button.is-link.danger-text.is-disabled:hover {
+  color: var(--c2-text-4);
+}
 .el-button.is-link + .el-button.is-link {
   margin-left: 8px;
 }
