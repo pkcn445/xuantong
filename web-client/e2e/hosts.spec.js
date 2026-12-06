@@ -225,4 +225,33 @@ test.describe('主机管理', () => {
     await expect(img).toHaveCount(1)
     await expect(img).toHaveAttribute('src', /^data:image\/png;base64,/)
   })
+
+  test('文件管理等待目录回显：等待上限按休眠间隔计算且旋转指示保持转动', async ({ page }) => {
+    await openConsole(page, {
+      overrides: {
+        // 无缓存：master 会下发 0xA4 异步任务，前端进入等待回显状态
+        '/c2/getfilelist': () => ({ code: 200, message: 'ok', data: '' })
+      }
+    })
+    // 模拟系统开启「减少动态效果」：等待指示属于状态反馈，必须继续旋转
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/#/host/host-win-01')
+    await page.getByRole('tab', { name: /文件管理/ }).click()
+
+    const wait = page.locator('.dir-wait')
+    await expect(wait).toBeVisible()
+    // 夹具主机 sleep_time=60 -> 2×60s + 30s = 150s
+    await expect(wait).toContainText('休眠间隔 60s')
+    await expect(wait).toContainText('最长 150s')
+    const spinDuration = await wait
+      .locator('.dw-spinner')
+      .evaluate((el) => getComputedStyle(el).animationDuration)
+    expect(spinDuration).toBe('0.9s')
+
+    // Element Plus 的表格 loading 圈同样要保持转动
+    const loadingSpin = page.locator('.el-table .el-loading-spinner .circular').first()
+    await expect(loadingSpin).toBeVisible()
+    const loadingDuration = await loadingSpin.evaluate((el) => getComputedStyle(el).animationDuration)
+    expect(loadingDuration).toBe('2s')
+  })
 })

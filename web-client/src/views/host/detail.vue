@@ -214,6 +214,23 @@
               <span class="text-3" style="font-size: 11.5px">（目录列举经 0xA4 异步回报，文件经所选文件管理节点中转）</span>
             </div>
 
+            <!-- 等待目录回显：旋转指示 + 已等待/上限，等待上限按后门休眠间隔计算 -->
+            <div v-if="dirWaiting" class="dir-wait" role="status" aria-live="polite">
+              <span class="dw-spinner" aria-hidden="true" />
+              <span class="dw-text">正在等待目标主机回报目录…</span>
+              <span class="dw-meta mono">休眠间隔 {{ dirWaitSleep }}s · 已等待 {{ dirWaitedSec }}s / 最长 {{ dirWaitBudgetSec }}s</span>
+              <span class="dw-hint text-3">等待期间可正常使用其他功能；离开本页会自动停止等待</span>
+            </div>
+            <el-alert
+              v-if="dirError"
+              class="dir-error"
+              :title="dirError"
+              type="warning"
+              :closable="true"
+              show-icon
+              @close="dirError = ''"
+            />
+
             <div class="fill-table file-table">
               <el-table :key="tableKey + '-dir'" v-loading="fileLoading" :data="entries" size="small" height="100%" empty-text=" " style="width: 100%">
                 <el-table-column label="名称" :min-width="isMobile ? 150 : 240">
@@ -242,7 +259,7 @@
                 <template #empty>
                   <div class="table-empty">
                     <el-icon><FolderOpened /></el-icon>
-                    <span>{{ fileLoading ? '正在等待目录回显…' : '该目录暂无内容，或正在等待目录回显' }}</span>
+                    <span>{{ dirWaiting ? '正在等待目标主机回报目录…' : '该目录暂无内容' }}</span>
                   </div>
                 </template>
               </el-table>
@@ -406,6 +423,7 @@ import { getHost, exitHost, removeHost, setRemark, setSleep, getTaskLog, clearTa
 import { listSync, download as downloadObject } from '@/api/files'
 import { hostAddrLabel, hostParentLabel, lateralStateLabel, lateralTechniqueLabel } from '@/api/normalize'
 import { relativeTime } from '@/utils/format'
+import { dirWaitBudgetMs, dirPollIntervalMs } from '@/utils/fileWait'
 import { renderPluginResult } from '@/utils/screenshotBlock'
 import { quickHostCommands } from '@/utils/hostCommandHints'
 
@@ -443,6 +461,19 @@ export default {
       dirs: [],
       files: [],
       dirTimer: null,
+      // 目录回显等待：等待上限按后门休眠间隔计算（见 utils/fileWait.js）
+      dirWaiting: false,
+      dirError: '',
+      dirWaitPath: '',
+      dirWaitBaseline: null,
+      dirWaitStartedAt: 0,
+      dirWaitBudgetMs: 0,
+      dirWaitSleep: 0,
+      dirWaitBudgetSec: 0,
+      dirWaitedSec: 0,
+      // 页面隐藏时暂停轮询：把暂停时长从等待计时里扣掉，避免后台标签页耗尽等待预算
+      dirPausedAt: 0,
+      dirTickTimer: null,
       nowSec: Math.floor(Date.now() / 1000),
       uploadLoading: false,
       syncFiles: [],
@@ -620,11 +651,15 @@ export default {
     }
     this.logTimer = setInterval(this.refreshLogs, 4000)
   },
+  mounted() {
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onPageVisibility)
+  },
   beforeUnmount() {
     clearInterval(this.logTimer)
-    clearTimeout(this.dirTimer)
-    // 让仍在等待的目录请求/轮询在下一次检查时自行退出
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onPageVisibility)
+    // 离开页面时静默停止等待：不弹超时提示，任务结果仍会进入主机执行日志
     this.dirSeq++
+    this.finishDirWait()
   },
   methods: {
     hostAddrLabel,
@@ -899,6 +934,9 @@ export default {
       const path = this.currentPath
       const seq = ++this.dirSeq
       this.pathInput = path
+      // 新一轮导航：静默收掉上一轮等待，再按本次休眠间隔重新计时
+      this.finishDirWait()
+      this.dirError = ''
       this.fileLoading = true
       const baseline = this.dirTaskBaseline(path)
       let keepLoading = false
@@ -910,55 +948,118 @@ export default {
           this.dirs = parsed.dirs
           this.files = parsed.files
         } else {
-          this.$message.info(res.message || '目录列举任务已下达，等待目标主机回报…')
           keepLoading = true
-          this.pollDir(path, 0, seq, baseline)
+          this.startDirWait(path, baseline)
         }
       } finally {
         // 只有当前请求才能收掉 loading，旧请求完成时不能影响新导航
         if (seq === this.dirSeq && !keepLoading) this.fileLoading = false
       }
     },
-    pollDir(path, attempt, seq, baseline) {
-      // 序号已变：用户已切到别的目录，本次轮询整条作废
-      if (seq !== this.dirSeq) return
+    /**
+     * 开始等待目录回显。
+     *
+     * 0xA4 是异步任务，要等后门下一次心跳（间隔 ≈ sleep_time）才会被取走执行；
+     * 前端等待上限必须按休眠间隔放大，写死 30s 会让长睡眠后门必定误报超时。
+     */
+    startDirWait(path, baseline) {
+      const sleep = Number(this.host.sleepSeconds) > 0 ? Number(this.host.sleepSeconds) : 60
+      const budget = dirWaitBudgetMs(sleep)
+      this.dirWaiting = true
+      this.dirWaitPath = path
+      this.dirWaitBaseline = baseline
+      this.dirWaitStartedAt = Date.now()
+      this.dirPausedAt = 0
+      this.dirWaitSleep = sleep
+      this.dirWaitBudgetMs = budget
+      this.dirWaitBudgetSec = Math.round(budget / 1000)
+      this.dirWaitedSec = 0
+      this.startDirTicker()
+      this.scheduleDirPoll()
+    },
+    startDirTicker() {
+      clearInterval(this.dirTickTimer)
+      this.dirTickTimer = setInterval(() => {
+        if (!this.dirWaiting || this.dirPausedAt) return
+        this.dirWaitedSec = Math.floor((Date.now() - this.dirWaitStartedAt) / 1000)
+      }, 1000)
+    },
+    /** 结束等待（回显成功 / 切目录 / 离开页面）：静默清理计时器与 loading。 */
+    finishDirWait() {
+      this.dirWaiting = false
+      this.dirPausedAt = 0
+      this.dirWaitPath = ''
+      this.dirWaitBaseline = null
       clearTimeout(this.dirTimer)
-      if (attempt >= 12 || this.currentPath !== path) {
-        if (seq === this.dirSeq) this.fileLoading = false
-        if (attempt >= 12) this.$message.warning('目录回显超时，请稍后重试')
+      this.dirTimer = null
+      clearInterval(this.dirTickTimer)
+      this.dirTickTimer = null
+      if (this.fileLoading) this.fileLoading = false
+    },
+    scheduleDirPoll() {
+      if (!this.dirWaiting || this.dirPausedAt) return
+      clearTimeout(this.dirTimer)
+      const elapsed = Date.now() - this.dirWaitStartedAt
+      if (elapsed >= this.dirWaitBudgetMs) {
+        const sleep = this.dirWaitSleep
+        const budget = this.dirWaitBudgetSec
+        this.finishDirWait()
+        this.dirError = `目录回显超时（休眠间隔 ${sleep}s，已等待约 ${budget}s）。任务可能仍在队列里，稍后点「刷新」重试。`
         return
       }
-      this.dirTimer = setTimeout(async () => {
-        if (seq !== this.dirSeq) return
-        if (this.currentPath !== path) {
-          this.fileLoading = false
+      this.dirTimer = setTimeout(this.pollDirOnce, dirPollIntervalMs(this.dirWaitBudgetMs))
+    },
+    async pollDirOnce() {
+      if (!this.dirWaiting || this.dirPausedAt) return
+      const seq = this.dirSeq
+      const path = this.dirWaitPath
+      const baseline = this.dirWaitBaseline || new Set()
+      try {
+        const logs = await getTaskLog(this.host.id, true)
+        if (seq !== this.dirSeq || !this.dirWaiting) return
+        this.allLogs = logs
+        this.logError = ''
+        this.nowSec = Math.floor(Date.now() / 1000)
+        const taskLog = logs.find(
+          (l) => l.type === '0xA4' && l.content === path && l.result && !baseline.has(l.id)
+        )
+        if (taskLog) {
+          const res = await getHostDir(this.host.id, path, false, true)
+          if (seq !== this.dirSeq || !this.dirWaiting) return
+          const parsed = parseHostDir(res)
+          if (parsed.cached) {
+            this.dirs = parsed.dirs
+            this.files = parsed.files
+            this.finishDirWait()
+            return
+          }
+          // 任务已完成但没有目录缓存：多半是目录不存在/无权限，直接把后门回报展示出来
+          this.finishDirWait()
+          this.dirError = String(taskLog.result || '').slice(0, 200) || '目录回显失败，请点「刷新」重试'
           return
         }
-        try {
-          const logs = await getTaskLog(this.host.id, true)
-          if (seq !== this.dirSeq) return
-          this.allLogs = logs
-          this.logError = ''
-          this.nowSec = Math.floor(Date.now() / 1000)
-          const hit = logs.some(
-            (l) => l.type === '0xA4' && l.content === path && l.result && !baseline.has(l.id)
-          )
-          if (hit) {
-            const res = await getHostDir(this.host.id, path, false, true)
-            if (seq !== this.dirSeq) return
-            const parsed = parseHostDir(res)
-            if (parsed.cached) {
-              this.dirs = parsed.dirs
-              this.files = parsed.files
-              this.fileLoading = false
-              return
-            }
-          }
-        } catch (e) {
-          /* 继续重试 */
-        }
-        this.pollDir(path, attempt + 1, seq, baseline)
-      }, 2500)
+      } catch (e) {
+        /* 单次日志拉取失败继续等：节点短暂抖动不应直接判超时 */
+      }
+      this.scheduleDirPoll()
+    },
+    /** 浏览器标签页隐藏时暂停轮询，回到前台再继续；暂停时长不计入等待预算。 */
+    onPageVisibility() {
+      if (!this.dirWaiting) return
+      if (document.hidden) {
+        this.dirPausedAt = Date.now()
+        clearTimeout(this.dirTimer)
+        this.dirTimer = null
+        clearInterval(this.dirTickTimer)
+        this.dirTickTimer = null
+        return
+      }
+      if (this.dirPausedAt) {
+        this.dirWaitStartedAt += Date.now() - this.dirPausedAt
+        this.dirPausedAt = 0
+      }
+      this.startDirTicker()
+      this.scheduleDirPoll()
     },
     async createDir() {
       try {
@@ -1377,6 +1478,48 @@ export default {
   border: 1px solid var(--c2-border);
   border-radius: var(--c2-radius-sm);
   font-size: 12.5px;
+}
+/* 目录回显等待条：旋转指示是状态反馈，不能被 prefers-reduced-motion 停掉 */
+.dir-wait {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 7px 12px;
+  margin-bottom: 11px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: var(--c2-radius-sm);
+  background: var(--c2-info-a);
+  color: var(--c2-text-2);
+  font-size: 12.5px;
+}
+.dw-spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.25);
+  border-top-color: var(--c2-info);
+  animation: dw-spin 0.9s linear infinite;
+}
+.dw-text {
+  color: var(--c2-text);
+}
+.dw-meta {
+  font-size: 11.5px;
+  color: var(--c2-info);
+}
+.dw-hint {
+  margin-left: auto;
+  font-size: 11.5px;
+}
+.dir-error {
+  margin: 0 0 11px;
+}
+@keyframes dw-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .f-name {
   display: flex;

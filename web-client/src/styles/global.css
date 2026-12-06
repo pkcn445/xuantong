@@ -661,4 +661,20 @@ h5 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+  /*
+   * 加载/等待类动画是状态反馈，不是装饰：系统开启“减少动态效果”时也必须保持转动，
+   * 否则等待中的界面看起来像卡死。主机文件浏览器的目录回显等待即依赖这条。
+   */
+  .el-loading-spinner .circular {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .el-loading-spinner .path {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .dir-wait .dw-spinner {
+    animation-duration: 0.9s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
