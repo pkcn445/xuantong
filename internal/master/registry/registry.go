@@ -744,6 +744,16 @@ var locateNodeTimeout = 2 * time.Second
 // 掉时报「主机不存在」，操作员会去查一台根本没掉线的机器。
 var ErrNodesUnreachable = errors.New("所有监听器节点均不可达")
 
+// HostInfoMatches 判断节点应答是否真的认领了这台主机。
+//
+// SDK 约定 GetHostInfo 在主机不存在时返回 nil/空消息 + nil error（见
+// sdk/spec/rpc/listenerworker.md §3.1），内置 http 监听器则回 codes.NotFound。
+// 因此「RPC 成功」不等于「主机在本节点」：应答里必须有与请求一致的主机标识，
+// 否则归属扫描会把所有正常应答的节点都当成属主，谁先返回谁赢。
+func HostInfoMatches(info *pb.HostInfoMsg, hostID string) bool {
+	return info != nil && info.GetId() == hostID
+}
+
 // Locate 返回主机所在的 http_bind_worker 名。
 // 缓存未命中时并发探测全部已添加的 http_bind_worker（master 重启后第一台主机查询走这里）。
 //
@@ -755,6 +765,9 @@ var ErrNodesUnreachable = errors.New("所有监听器节点均不可达")
 // recordCall 按业务应答处理，不会把它当成离线原因写进台账——否则 N 个监听器节点里
 // 每查一次主机详情就有 N-1 个节点被误标成离线（归属映射是纯内存的，master 重启后
 // 第一次查任何主机都必走扫描）。
+//
+// 同理，按 SDK 约定返回空 HostInfoMsg + nil error 的节点也没有认领主机：不能把
+// 「RPC 成功」当「主机在本节点」，否则一次查询就会随机命中某个节点并写错归属。
 func (r *Registry) Locate(ctx context.Context, hostID string) (string, error) {
 	r.mu.RLock()
 	name, ok := r.hostOwner[hostID]
@@ -782,8 +795,8 @@ func (r *Registry) Locate(ctx context.Context, hostID string) (string, error) {
 			defer cancel()
 			found := false
 			err := r.CallListener(pctx, w.Name, func(c pb.ListenerWorkerServiceClient) error {
-				_, e := c.GetHostInfo(pctx, &pb.HostIdReq{HostId: hostID})
-				found = e == nil
+				info, e := c.GetHostInfo(pctx, &pb.HostIdReq{HostId: hostID})
+				found = e == nil && HostInfoMatches(info, hostID)
 				return e
 			})
 			results <- probeResult{

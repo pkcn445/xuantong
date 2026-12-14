@@ -450,6 +450,10 @@ func (h *Handler) HostByID(c *gin.Context) {
 	defer cancel()
 	worker, err := h.Registry.Locate(ctx, params.Id)
 	if err != nil {
+		if errors.Is(err, registry.ErrHostNotFound) {
+			failJSON(c, 400, "主机不存在")
+			return
+		}
 		c.JSON(200, gin.H{"code": 500, "message": "获取数据失败！", "data": ""})
 		return
 	}
@@ -460,8 +464,21 @@ func (h *Handler) HostByID(c *gin.Context) {
 		return err
 	})
 	if err != nil {
+		if grpcstatus.Code(err) == codes.NotFound {
+			// 归属映射可能过期（主机已移除或换了节点）：清掉它，下次按扫描重新定位。
+			h.Registry.ForgetHost(params.Id)
+			failJSON(c, 400, "主机不存在")
+			return
+		}
 		h.log(c.FullPath(), "获取数据错误！"+err.Error())
 		c.JSON(200, gin.H{"code": 500, "message": "获取数据失败！", "data": ""})
+		return
+	}
+	if !registry.HostInfoMatches(info, params.Id) {
+		// 节点正常应答但没有这台主机（SDK 约定回空消息 + nil error）：不能渲染
+		// 一条空主机记录，按业务错误回报并清掉可能过期的归属映射。
+		h.Registry.ForgetHost(params.Id)
+		failJSON(c, 400, "主机不存在")
 		return
 	}
 	view := toHostView(info, worker)

@@ -62,6 +62,24 @@ func (f *fakeOwner) GetHostInfo(_ context.Context, req *pb.HostIdReq) (*pb.HostI
 	return &pb.HostInfoMsg{Id: req.GetHostId()}, nil
 }
 
+// fakeEmptyOwner 模拟遵循 SDK 约定的监听器：主机不存在时返回空消息 + nil error
+// （见 sdk/spec/rpc/listenerworker.md §3.1），而不是 codes.NotFound。
+type fakeEmptyOwner struct {
+	pb.UnimplementedListenerWorkerServiceServer
+	own   map[string]bool
+	delay time.Duration
+}
+
+func (f *fakeEmptyOwner) GetHostInfo(_ context.Context, req *pb.HostIdReq) (*pb.HostInfoMsg, error) {
+	if f.delay > 0 {
+		time.Sleep(f.delay)
+	}
+	if !f.own[req.GetHostId()] {
+		return &pb.HostInfoMsg{}, nil
+	}
+	return &pb.HostInfoMsg{Id: req.GetHostId()}, nil
+}
+
 // fakeFile 是只实现 GetStatus 的 FileWorkerService 假服务。
 type fakeFile struct {
 	pb.UnimplementedFileWorkerServiceServer
@@ -946,6 +964,70 @@ func TestLocateNodeAnswersNotFound(t *testing.T) {
 	}
 	if errors.Is(err, ErrNodesUnreachable) {
 		t.Fatalf("节点应答正常却报成节点不可达：%v", err)
+	}
+}
+
+// TestLocateIgnoresEmptyHostInfo 断言「空消息 + nil error」不算认领主机。
+//
+// SDK 约定主机不存在时返回空消息 + nil error；旧实现按「RPC 无错误」判 found，
+// 导致未命中缓存的主机详情/下线被路由到任意（通常是先应答的）监听器，拿到
+// 空主机或「主机不存在」，并把错误归属写进内存缓存。
+func TestLocateIgnoresEmptyHostInfo(t *testing.T) {
+	setupDB(t)
+	serve := func(own map[string]bool, delay time.Duration) string {
+		addr, _ := startServer(t, func(srv *grpc.Server) {
+			pb.RegisterListenerWorkerServiceServer(srv, &fakeEmptyOwner{own: own, delay: delay})
+		})
+		return addr
+	}
+
+	reg := New(testSecureKey)
+	// 回空消息的节点排在前面且立即应答；真正的属主故意慢一点。
+	addListener(t, reg, "node-empty-1", serve(nil, 0), 1)
+	addListener(t, reg, "node-empty-2", serve(nil, 0), 2)
+	addListener(t, reg, "node-a", serve(map[string]bool{"host-1": true}, 50*time.Millisecond), 3)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	name, err := reg.Locate(ctx, "host-1")
+	if err != nil {
+		t.Fatalf("定位主机失败：%v", err)
+	}
+	if name != "node-a" {
+		t.Fatalf("主机归属应为 node-a，实际：%q", name)
+	}
+	// 缓存必须记住真正属主；后续查询不再走扫描。
+	if again, err := reg.Locate(ctx, "host-1"); err != nil || again != "node-a" {
+		t.Fatalf("归属缓存应指向 node-a，实际：%q err=%v", again, err)
+	}
+}
+
+// TestLocateEmptyHostInfoMeansNotFound 断言所有节点都按约定回空消息时，
+// 报的是主机不存在，而不是节点不可达，也不能把空消息当成功。
+func TestLocateEmptyHostInfoMeansNotFound(t *testing.T) {
+	setupDB(t)
+	addr, _ := startServer(t, func(srv *grpc.Server) {
+		pb.RegisterListenerWorkerServiceServer(srv, &fakeEmptyOwner{own: map[string]bool{}})
+	})
+
+	reg := New(testSecureKey)
+	addListener(t, reg, "node-a", addr, 1)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err := reg.Locate(ctx, "host-1")
+	if !errors.Is(err, ErrHostNotFound) {
+		t.Fatalf("空应答节点不应被当作属主，应报 ErrHostNotFound，实际：%v", err)
+	}
+	if errors.Is(err, ErrNodesUnreachable) {
+		t.Fatalf("节点应答正常却报成节点不可达：%v", err)
+	}
+	got, gerr := model.GetWorker(KindListener, "node-a")
+	if gerr != nil {
+		t.Fatalf("读取台账失败：%v", gerr)
+	}
+	if got.LastError != "" {
+		t.Errorf("空应答是正常业务应答，不该被标成离线：last_error=%q", got.LastError)
 	}
 }
 
