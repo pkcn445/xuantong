@@ -63,6 +63,17 @@
             <el-button size="small" icon="el-icon-download" :disabled="!selection.length" @click="batchDownload">
               批量下载({{ selection.length }})
             </el-button>
+            <el-button
+              size="small"
+              type="danger"
+              plain
+              icon="el-icon-delete"
+              :disabled="!selection.length || !canDanger"
+              :loading="batchDeleting"
+              @click="batchRemove"
+            >
+              批量删除({{ selection.length }})
+            </el-button>
             <el-upload
               v-if="bucket === 'plugin' && canDanger"
               action="#"
@@ -520,6 +531,7 @@ export default {
       bucket: 'sync',
       keyword: '',
       selection: [],
+      batchDeleting: false,
       // 对象列表分页：四个分区都可能是上千条（回传文件尤其），只渲染当前页
       page: 1,
       pageSize: 50,
@@ -824,7 +836,58 @@ export default {
         type: failed ? 'warning' : 'success'
       })
     },
+    /** 按分区调用对应的单条删除接口。 */
+    deleteRow(row, bucket, workerId) {
+      if (bucket === 'sync') return deleteSync(row.id, workerId)
+      if (bucket === 'file') return deleteFile(row.id, workerId)
+      if (bucket === 'plugin') return deletePlugin(row.id, workerId)
+      return deleteTrojan(row.id, workerId)
+    },
+    /** 批量删除选中项：沿用各分区既有的删除接口，单项失败不中断其余项。 */
+    async batchRemove() {
+      if (this.batchDeleting) return
+      if (!this.canDanger) {
+        this.$message({ message: '没有删除文件的权限', type: 'warning' })
+        return
+      }
+      const rows = this.selection.slice()
+      if (!rows.length) {
+        this.$message({ message: '没有可删除的选中文件', type: 'warning' })
+        return
+      }
+      const bucket = this.bucket
+      const workerId = this.workerId
+      const label = this.bucketLabel
+      try {
+        await this.$confirm(
+          `确认删除「${label}」中选中的 ${rows.length} 项？该操作会同时删除存储对象，且不可恢复。`,
+          '批量删除确认',
+          {
+            type: 'warning',
+            confirmButtonText: '确认删除',
+            cancelButtonText: '取消'
+          }
+        )
+      } catch (e) {
+        return
+      }
+      this.batchDeleting = true
+      try {
+        const results = await Promise.allSettled(rows.map((row) => this.deleteRow(row, bucket, workerId)))
+        const failed = results.filter((r) => r.status === 'rejected').length
+        const done = rows.length - failed
+        this.$message({
+          message: failed ? `已删除 ${done} 项，${failed} 项失败` : `已批量删除 ${done} 项`,
+          type: failed ? 'warning' : 'success'
+        })
+      } finally {
+        this.batchDeleting = false
+      }
+      await this.loadCurrent()
+    },
     async remove(row) {
+      const bucket = this.bucket
+      const workerId = this.workerId
       try {
         await this.$confirm(`确认删除「${row.name}」？该操作会同时删除存储对象。`, '删除确认', {
           type: 'warning',
@@ -835,10 +898,7 @@ export default {
         return
       }
       try {
-        if (this.bucket === 'sync') await deleteSync(row.id, this.workerId)
-        else if (this.bucket === 'file') await deleteFile(row.id, this.workerId)
-        else if (this.bucket === 'plugin') await deletePlugin(row.id, this.workerId)
-        else await deleteTrojan(row.id, this.workerId)
+        await this.deleteRow(row, bucket, workerId)
       } catch (e) {
         // 请求层已提示：不谎报成功、也不刷新
         return

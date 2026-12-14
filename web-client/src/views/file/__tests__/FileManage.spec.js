@@ -13,6 +13,10 @@ const getCredentialSecret = vi.fn()
 const saveCredential = vi.fn()
 const deleteCredential = vi.fn()
 const listCurlKeys = vi.fn()
+const deleteSync = vi.fn()
+const deleteFile = vi.fn()
+const deletePlugin = vi.fn()
+const deleteTrojan = vi.fn()
 
 vi.mock('@/api/files', () => ({
   listSync: (...a) => listSync(...a),
@@ -20,10 +24,10 @@ vi.mock('@/api/files', () => ({
   listPlugins: (...a) => listPlugins(...a),
   listPluginCategories: (...a) => listPluginCategories(...a),
   listTrojans: (...a) => listTrojans(...a),
-  deleteSync: vi.fn(),
-  deleteFile: vi.fn(),
-  deletePlugin: vi.fn(),
-  deleteTrojan: vi.fn(),
+  deleteSync: (...a) => deleteSync(...a),
+  deleteFile: (...a) => deleteFile(...a),
+  deletePlugin: (...a) => deletePlugin(...a),
+  deleteTrojan: (...a) => deleteTrojan(...a),
   download: vi.fn(),
   uploadPlugin: vi.fn(),
   uploadStoredFile: vi.fn(),
@@ -327,5 +331,107 @@ describe('文件管理页的对象列表分页与切节点竞态', () => {
     await oldLoad
 
     expect(w.vm.syncList.map((f) => f.name)).toEqual(['new.txt'])
+  })
+})
+
+describe('文件管理页的对象批量删除', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listSync.mockResolvedValue([])
+    listFiles.mockResolvedValue([])
+    listPlugins.mockResolvedValue([])
+    listPluginCategories.mockResolvedValue([])
+    listTrojans.mockResolvedValue([])
+    listCurlKeys.mockResolvedValue([])
+    listCredentials.mockResolvedValue([])
+    deleteSync.mockResolvedValue({})
+    deleteFile.mockResolvedValue({})
+    deletePlugin.mockResolvedValue({})
+    deleteTrojan.mockResolvedValue({})
+  })
+
+  it('四个文件分区都提供批量删除按钮', async () => {
+    const w = await mountPage(['file:danger'])
+    for (const bucket of ['sync', 'file', 'plugin', 'trojan']) {
+      w.vm.bucket = bucket
+      await w.vm.$nextTick()
+      const button = w.findAll('.bar-row button').find((b) => b.text().includes('批量删除'))
+      expect(button, `分区 ${bucket} 缺少批量删除按钮`).toBeTruthy()
+      expect(button.attributes('disabled')).toBeDefined()
+    }
+  })
+
+  it.each([
+    ['sync', () => deleteSync],
+    ['file', () => deleteFile],
+    ['plugin', () => deletePlugin],
+    ['trojan', () => deleteTrojan]
+  ])('分区 %s 批量删除调用对应接口', async (bucket, getDelete) => {
+    const w = await mountPage(['file:danger'])
+    w.vm.bucket = bucket
+    await w.vm.loadCurrent()
+    const rows = [
+      { id: `${bucket}-1`, name: 'a.bin' },
+      { id: `${bucket}-2`, name: 'b.bin' }
+    ]
+    w.vm.selection = rows
+
+    await w.vm.batchRemove()
+
+    expect(w.vm.$confirm).toHaveBeenCalled()
+    const del = getDelete()
+    expect(del).toHaveBeenCalledTimes(2)
+    expect(del).toHaveBeenNthCalledWith(1, `${bucket}-1`, 'file-a')
+    expect(del).toHaveBeenNthCalledWith(2, `${bucket}-2`, 'file-a')
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '已批量删除 2 项',
+      type: 'success'
+    }))
+    expect(w.vm.selection).toEqual([])
+  })
+
+  it('单项删除失败不中断其余项并汇总失败数', async () => {
+    deleteSync.mockRejectedValueOnce(new Error('boom'))
+    const w = await mountPage(['file:danger'])
+    w.vm.bucket = 'sync'
+    await w.vm.loadCurrent()
+    w.vm.selection = [
+      { id: 's1', name: 'a.bin' },
+      { id: 's2', name: 'b.bin' }
+    ]
+
+    await w.vm.batchRemove()
+
+    expect(deleteSync).toHaveBeenCalledTimes(2)
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '已删除 1 项，1 项失败',
+      type: 'warning'
+    }))
+    expect(w.vm.batchDeleting).toBe(false)
+  })
+
+  it('取消确认不执行删除', async () => {
+    const w = await mountPage(['file:danger'])
+    w.vm.selection = [{ id: 's1', name: 'a.bin' }]
+    w.vm.$confirm = vi.fn(() => Promise.reject(new Error('cancel')))
+
+    await w.vm.batchRemove()
+
+    expect(deleteSync).not.toHaveBeenCalled()
+    expect(w.vm.selection).toHaveLength(1)
+  })
+
+  it('缺少 file:danger 时不允许批量删除', async () => {
+    const w = await mountPage(['file:view'])
+    w.vm.selection = [{ id: 's1', name: 'a.bin' }]
+
+    await w.vm.batchRemove()
+
+    expect(w.vm.$confirm).not.toHaveBeenCalled()
+    expect(deleteSync).not.toHaveBeenCalled()
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '没有删除文件的权限',
+      type: 'warning'
+    }))
   })
 })

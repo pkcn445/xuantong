@@ -18,6 +18,25 @@ test.describe('文件管理', () => {
     await expect(page.getByText('x64 · go · 0 参数')).toBeVisible()
   })
 
+  test('勾选文件后可批量删除当前分区选中项', async ({ page }) => {
+    const mock = await openConsole(page)
+    await page.goto('/#/file')
+    const delBtn = page.getByRole('button', { name: /批量删除/ })
+    await expect(delBtn).toBeDisabled()
+
+    await page.locator('#pane-objects .el-table__body .el-checkbox').first().click()
+    await expect(delBtn).toBeEnabled()
+    await expect(delBtn).toContainText('批量删除(1)')
+
+    await delBtn.click()
+    const dialog = page.locator('.el-message-box')
+    await expect(dialog).toContainText('批量删除确认')
+    await expect(dialog).toContainText('回传文件')
+    await dialog.getByRole('button', { name: '确认删除' }).click()
+    await expect(page.getByText('已批量删除 1 项')).toBeVisible()
+    expect(mock.requests.some((r) => r.path === '/c2/syncfiledel')).toBe(true)
+  })
+
   test('页面按「文件对象 / curl 上传凭证 / 凭据本」三个页签分区', async ({ page }) => {
     await openConsole(page)
     await page.goto('/#/file')
