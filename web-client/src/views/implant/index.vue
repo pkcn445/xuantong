@@ -242,10 +242,31 @@
               <span class="text-3 hist-count">
                 共 {{ trojans.length }} 条<template v-if="keyword">（命中 {{ filteredTrojans.length }} 条）</template>
               </span>
+              <el-button
+                size="small"
+                type="danger"
+                plain
+                icon="el-icon-delete"
+                :disabled="!selection.length || !canDelTrojan"
+                :loading="batchDeleting"
+                @click="batchRemoveTrojans"
+              >
+                批量删除({{ selection.length }})
+              </el-button>
             </div>
           </div>
           <div class="fill-table">
-            <el-table v-loading="loading" :data="filteredTrojans" size="small" height="100%" style="width: 100%" :empty-text="emptyText">
+            <el-table
+              v-loading="loading"
+              :data="filteredTrojans"
+              row-key="id"
+              size="small"
+              height="100%"
+              style="width: 100%"
+              :empty-text="emptyText"
+              @selection-change="(v) => (selection = v)"
+            >
+              <el-table-column type="selection" width="42" />
               <el-table-column label="样本名称" :min-width="isMobile ? 150 : 220" show-overflow-tooltip>
                 <template #default="{ row }"><span class="mono text-primary">{{ row.name }}</span></template>
               </el-table-column>
@@ -282,6 +303,7 @@ import BuilderHelpPanel from '@/components/BuilderHelpPanel.vue'
 import responsive from '@/mixins/responsive'
 import { listTrojans, deleteTrojan, serverAddr, download } from '@/api/files'
 import { builderMenu, generatePayload } from '@/api/implant'
+import { settleBatch, batchOutcomeText } from '@/utils/batch'
 import {
   normalizeBuilderMenu,
   defaultOS,
@@ -311,6 +333,8 @@ export default {
       serverAddr: '',
       trojans: [],
       keyword: '',
+      selection: [],
+      batchDeleting: false,
       form: this.emptyForm()
     }
   },
@@ -420,6 +444,12 @@ export default {
         const opts = (this.menu[k] && this.menu[k].options) || []
         return n + opts.length
       }, 0)
+    }
+  },
+  watch: {
+    // 过滤变化后看不见的行不能还留在勾选里，否则批量删除会作用到被筛掉的样本
+    keyword() {
+      this.selection = []
     }
   },
   async created() {
@@ -583,6 +613,8 @@ export default {
       }
     },
     async loadTrojans() {
+      // 重新拉取历史后旧勾选可能已不存在，统一清空
+      this.selection = []
       if (!this.form.fileworkerId) {
         this.trojans = []
         return
@@ -615,6 +647,52 @@ export default {
       await deleteTrojan(row.id, this.form.fileworkerId)
       this.$message({ message: '样本已删除', type: 'success' })
       this.loadTrojans()
+    },
+    /**
+     * 批量删除选中的后门产物：逐条调用既有删除接口，单项失败不中断其余项。
+     *
+     * 后门产物在 trojan 桶里，删除后不可恢复；与单条删除一致，需要 file:danger。
+     */
+    async batchRemoveTrojans() {
+      if (this.batchDeleting) return
+      if (!this.canDelTrojan) {
+        this.$message({ message: '没有删除样本的权限', type: 'warning' })
+        return
+      }
+      const rows = this.selection.slice()
+      if (!rows.length) {
+        this.$message({ message: '没有可删除的选中样本', type: 'warning' })
+        return
+      }
+      const fileworkerId = this.form.fileworkerId
+      try {
+        await this.$confirm(
+          `确认删除选中的 ${rows.length} 个样本？该操作会同时删除存储对象，且不可恢复。`,
+          '批量删除确认',
+          {
+            type: 'warning',
+            confirmButtonText: '确认删除',
+            cancelButtonText: '取消'
+          }
+        )
+      } catch (e) {
+        return
+      }
+      this.batchDeleting = true
+      try {
+        const outcome = await settleBatch(rows, (row) => deleteTrojan(row.id, fileworkerId))
+        this.$message({
+          message: batchOutcomeText(outcome, { verb: '删除', unit: '项' }),
+          type: outcome.failed ? 'warning' : 'success'
+        })
+      } finally {
+        this.batchDeleting = false
+      }
+      try {
+        await this.loadTrojans()
+      } catch (e) {
+        /* 请求层已提示；删除结果已经提示过，刷新失败不翻转成功结论 */
+      }
     }
   }
 }

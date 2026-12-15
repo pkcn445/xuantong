@@ -18,23 +18,54 @@ test.describe('文件管理', () => {
     await expect(page.getByText('x64 · go · 0 参数')).toBeVisible()
   })
 
-  test('勾选文件后可批量删除当前分区选中项', async ({ page }) => {
-    const mock = await openConsole(page)
+  // 四个对象分区（文件/生成物）都要能批量删除，且各走各的删除接口
+  const batchBuckets = [
+    { label: '回传文件', row: 'loot.zip', api: '/c2/syncfiledel' },
+    { label: '文件存储', row: 'notes.txt', api: '/c2/filedel' },
+    { label: '插件', row: 'whoami', api: '/c2/delplugin' },
+    { label: '后门产物', row: 'win-x64.exe', api: '/c2/deltrojan' }
+  ]
+  for (const bucket of batchBuckets) {
+    test(`勾选${bucket.label}后可批量删除当前分区选中项`, async ({ page }) => {
+      const mock = await openConsole(page)
+      await page.goto('/#/file')
+      if (bucket.label !== '回传文件') {
+        await page.locator('.el-radio-button', { hasText: bucket.label }).click()
+      }
+      await expect(page.getByText(bucket.row, { exact: false }).first()).toBeVisible()
+
+      const delBtn = page.getByRole('button', { name: /批量删除/ })
+      await expect(delBtn).toBeDisabled()
+
+      await page.locator('#pane-objects .el-table__body .el-checkbox').first().click()
+      await expect(delBtn).toBeEnabled()
+      await expect(delBtn).toContainText('批量删除(1)')
+
+      await delBtn.click()
+      const dialog = page.locator('.el-message-box')
+      await expect(dialog).toContainText('批量删除确认')
+      await expect(dialog).toContainText(bucket.label)
+      await dialog.getByRole('button', { name: '确认删除' }).click()
+      await expect(page.getByText('已批量删除 1 项')).toBeVisible()
+      expect(mock.requests.some((r) => r.path === bucket.api)).toBe(true)
+    })
+  }
+
+  test('切换分区会清空勾选，批量删除只作用于当前分区', async ({ page }) => {
+    await openConsole(page)
     await page.goto('/#/file')
     const delBtn = page.getByRole('button', { name: /批量删除/ })
-    await expect(delBtn).toBeDisabled()
 
     await page.locator('#pane-objects .el-table__body .el-checkbox').first().click()
-    await expect(delBtn).toBeEnabled()
     await expect(delBtn).toContainText('批量删除(1)')
 
-    await delBtn.click()
-    const dialog = page.locator('.el-message-box')
-    await expect(dialog).toContainText('批量删除确认')
-    await expect(dialog).toContainText('回传文件')
-    await dialog.getByRole('button', { name: '确认删除' }).click()
-    await expect(page.getByText('已批量删除 1 项')).toBeVisible()
-    expect(mock.requests.some((r) => r.path === '/c2/syncfiledel')).toBe(true)
+    await page.locator('.el-radio-button', { hasText: '插件' }).click()
+    await expect(page.getByText('whoami', { exact: true })).toBeVisible()
+    await expect(delBtn).toBeDisabled()
+    await expect(delBtn).toContainText('批量删除(0)')
+
+    await page.locator('#pane-objects .el-table__body .el-checkbox').first().click()
+    await expect(delBtn).toContainText('批量删除(1)')
   })
 
   test('页面按「文件对象 / curl 上传凭证 / 凭据本」三个页签分区', async ({ page }) => {
@@ -102,5 +133,28 @@ test.describe('文件管理', () => {
 
     await expect(page.getByRole('button', { name: /批量下载/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '下载', exact: true })).toHaveCount(0)
+  })
+
+  test('凭据本支持批量删除选中凭据', async ({ page }) => {
+    const mock = await openConsole(page)
+    await page.goto('/#/file')
+    await gotoTab(page, '凭据本')
+    const pane = page.locator('#pane-cred')
+    await expect(pane.getByText('dom\\ops', { exact: true }).first()).toBeVisible()
+
+    const delBtn = pane.getByRole('button', { name: /批量删除/ })
+    await expect(delBtn).toBeDisabled()
+
+    await pane.locator('.el-table__body .el-checkbox').first().click()
+    await expect(delBtn).toBeEnabled()
+    await expect(delBtn).toContainText('批量删除(1)')
+
+    await delBtn.click()
+    const dialog = page.locator('.el-message-box')
+    await expect(dialog).toContainText('批量删除确认')
+    await expect(dialog).toContainText('凭据')
+    await dialog.getByRole('button', { name: '确认删除' }).click()
+    await expect(page.getByText('已批量删除 1 条')).toBeVisible()
+    expect(mock.requests.some((r) => r.path === '/c2/cred/del')).toBe(true)
   })
 })

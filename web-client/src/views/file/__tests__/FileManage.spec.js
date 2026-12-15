@@ -435,3 +435,115 @@ describe('文件管理页的对象批量删除', () => {
     }))
   })
 })
+
+describe('文件管理页的凭据批量删除', () => {
+  const rows = [
+    { id: 'c1', username: 'dom\\ops', kind: 'pw', remark: '域管' },
+    { id: 'c2', username: 'root', kind: 'pw', remark: '' }
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listSync.mockResolvedValue([])
+    listFiles.mockResolvedValue([])
+    listPlugins.mockResolvedValue([])
+    listPluginCategories.mockResolvedValue([])
+    listTrojans.mockResolvedValue([])
+    listCurlKeys.mockResolvedValue([])
+    listCredentials.mockResolvedValue(rows)
+    deleteCredential.mockResolvedValue({})
+  })
+
+  it('凭据本提供批量删除按钮，随 host:danger 与勾选状态启用', async () => {
+    const readonly = await mountPage(['host:view'])
+    await openCred(readonly)
+    const roBtn = readonly.findAll('#pane-cred button').find((b) => b.text().includes('批量删除'))
+    expect(roBtn, '凭据本缺少批量删除按钮').toBeTruthy()
+    readonly.vm.credSelection = rows
+    await readonly.vm.$nextTick()
+    expect(roBtn.attributes('disabled')).toBeDefined()
+
+    const w = await mountPage(['host:danger'])
+    await openCred(w)
+    const btn = w.findAll('#pane-cred button').find((b) => b.text().includes('批量删除'))
+    expect(btn.attributes('disabled')).toBeDefined()
+    w.vm.credSelection = rows
+    await w.vm.$nextTick()
+    expect(btn.attributes('disabled')).toBeUndefined()
+    expect(btn.text()).toContain('批量删除(2)')
+  })
+
+  it('批量删除凭据逐条调用删除接口并汇总', async () => {
+    const w = await mountPage(['host:danger'])
+    await openCred(w)
+    w.vm.credSelection = rows
+
+    await w.vm.batchRemoveCredentials()
+
+    expect(w.vm.$confirm).toHaveBeenCalled()
+    expect(deleteCredential).toHaveBeenCalledTimes(2)
+    expect(deleteCredential).toHaveBeenNthCalledWith(1, 'c1', 'file-a')
+    expect(deleteCredential).toHaveBeenNthCalledWith(2, 'c2', 'file-a')
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '已批量删除 2 条',
+      type: 'success'
+    }))
+    expect(w.vm.credSelection).toEqual([])
+  })
+
+  it('凭据单项失败不中断其余项并汇总失败数', async () => {
+    deleteCredential.mockRejectedValueOnce(new Error('boom'))
+    const w = await mountPage(['host:danger'])
+    await openCred(w)
+    w.vm.credSelection = rows
+
+    await w.vm.batchRemoveCredentials()
+
+    expect(deleteCredential).toHaveBeenCalledTimes(2)
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '已删除 1 条，1 条失败',
+      type: 'warning'
+    }))
+    expect(w.vm.credBatchDeleting).toBe(false)
+  })
+
+  it('取消确认不删除凭据', async () => {
+    const w = await mountPage(['host:danger'])
+    await openCred(w)
+    w.vm.credSelection = rows
+    w.vm.$confirm = vi.fn(() => Promise.reject(new Error('cancel')))
+
+    await w.vm.batchRemoveCredentials()
+
+    expect(deleteCredential).not.toHaveBeenCalled()
+    expect(w.vm.credSelection).toHaveLength(2)
+  })
+
+  it('缺少 host:danger 时不允许批量删除凭据', async () => {
+    const w = await mountPage(['host:view'])
+    await openCred(w)
+    w.vm.credSelection = rows
+
+    await w.vm.batchRemoveCredentials()
+
+    expect(w.vm.$confirm).not.toHaveBeenCalled()
+    expect(deleteCredential).not.toHaveBeenCalled()
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '没有删除凭据的权限',
+      type: 'warning'
+    }))
+  })
+
+  it('过滤或刷新后清空凭据勾选', async () => {
+    const w = await mountPage(['host:danger'])
+    await openCred(w)
+    w.vm.credSelection = rows
+    w.vm.credKeyword = 'ops'
+    await w.vm.$nextTick()
+    expect(w.vm.credSelection).toEqual([])
+
+    w.vm.credSelection = rows
+    await w.vm.loadCredentials()
+    expect(w.vm.credSelection).toEqual([])
+  })
+})

@@ -362,6 +362,17 @@
               />
               <el-button
                 size="small"
+                type="danger"
+                plain
+                icon="el-icon-delete"
+                :disabled="!credSelection.length || !canCredDanger"
+                :loading="credBatchDeleting"
+                @click="batchRemoveCredentials"
+              >
+                批量删除({{ credSelection.length }})
+              </el-button>
+              <el-button
+                size="small"
                 type="primary"
                 icon="el-icon-key"
                 :disabled="!canCredOp || !workerId"
@@ -374,7 +385,15 @@
               凭据密文只存本节点（cred 分区），列表只列元数据；点「明文」按需取回一次（页面不缓存，刷新即失效）。横向投递可按 id 引用这里的条目——凭据不绑定监听器，各监听器通用。
             </div>
             <div v-if="credError" class="curl-error">{{ credError }}</div>
-            <el-table :data="filteredCredentials" size="small" style="width: 100%" empty-text="暂无凭据">
+            <el-table
+              :data="filteredCredentials"
+              row-key="id"
+              size="small"
+              style="width: 100%"
+              empty-text="暂无凭据"
+              @selection-change="(v) => (credSelection = v)"
+            >
+              <el-table-column type="selection" width="42" />
               <el-table-column label="用户名" :min-width="isMobile ? 130 : 170">
                 <template #default="{ row }"><span class="mono">{{ row.username || '-' }}</span></template>
               </el-table-column>
@@ -508,6 +527,7 @@ import NodeSelect from '@/components/NodeSelect.vue'
 import responsive from '@/mixins/responsive'
 import { listSync, listFiles, listPlugins, listTrojans, deleteSync, deleteFile, deletePlugin, deleteTrojan, download, uploadPlugin, uploadStoredFile, createCurlKey, listCurlKeys, revokeCurlKey, listCredentials, getCredentialSecret, saveCredential, deleteCredential, listPluginCategories } from '@/api/files'
 import { formatSize, copyText } from '@/utils/format'
+import { settleBatch, batchOutcomeText } from '@/utils/batch'
 import { resolvePluginCategories, pluginCategoryMeta, normalizePluginCategory } from '@/utils/pluginCategory'
 
 const BUCKET_LABELS = { sync: '回传文件', file: '文件存储', plugin: '插件', trojan: '后门产物' }
@@ -559,6 +579,8 @@ export default {
       credentials: [],
       credKeyword: '',
       credError: '',
+      credSelection: [],
+      credBatchDeleting: false,
       credDialog: false,
       credSaving: false,
       // 已按需取回的明文：按凭据 id 存，刷新列表即清空（明文不留存）
@@ -676,6 +698,10 @@ export default {
       this.selection = []
       this.page = 1
     },
+    // 凭据本按用户名过滤：被过滤掉的行不能还留在勾选里，否则批量删除会作用到不可见条目
+    credKeyword() {
+      this.credSelection = []
+    },
     // 翻页后看不见的行不能还留在勾选里，否则批量操作会作用到当前页之外
     page() {
       this.selection = []
@@ -785,6 +811,7 @@ export default {
       this.pluginCategory = 'all'
       this.trojanList = []
       this.credentials = []
+      this.credSelection = []
       this.curlKeys = []
       this.transfers = []
       this.selection = []
@@ -873,12 +900,10 @@ export default {
       }
       this.batchDeleting = true
       try {
-        const results = await Promise.allSettled(rows.map((row) => this.deleteRow(row, bucket, workerId)))
-        const failed = results.filter((r) => r.status === 'rejected').length
-        const done = rows.length - failed
+        const outcome = await settleBatch(rows, (row) => this.deleteRow(row, bucket, workerId))
         this.$message({
-          message: failed ? `已删除 ${done} 项，${failed} 项失败` : `已批量删除 ${done} 项`,
-          type: failed ? 'warning' : 'success'
+          message: batchOutcomeText(outcome, { verb: '删除', unit: '项' }),
+          type: outcome.failed ? 'warning' : 'success'
         })
       } finally {
         this.batchDeleting = false
@@ -1010,6 +1035,8 @@ export default {
     async loadCredentials() {
       // 明文不留存：重新拉列表即清空已取回的明文。
       this.credSecrets = {}
+      // 刷新列表后旧勾选可能已不存在，统一清空，避免批量删除作用到不可见条目。
+      this.credSelection = []
       if (!this.workerId) {
         this.credentials = []
         this.credError = ''
@@ -1109,6 +1136,48 @@ export default {
       } catch (e) {
         this.$message({ message: (e && e.message) || '删除凭据失败', type: 'error' })
       }
+    },
+    /**
+     * 批量删除选中的凭据：逐条调用既有删除接口，单项失败不中断其余项。
+     *
+     * 凭据密文在 cred 桶里，删除后不可恢复；与单条删除一致，需要 host:danger。
+     */
+    async batchRemoveCredentials() {
+      if (this.credBatchDeleting) return
+      if (!this.canCredDanger) {
+        this.$message({ message: '没有删除凭据的权限', type: 'warning' })
+        return
+      }
+      const rows = this.credSelection.slice()
+      if (!rows.length) {
+        this.$message({ message: '没有可删除的选中凭据', type: 'warning' })
+        return
+      }
+      const workerId = this.workerId
+      try {
+        await this.$confirm(
+          `确认删除选中的 ${rows.length} 条凭据？删除后不可恢复，对应密文将一并删除。`,
+          '批量删除确认',
+          {
+            type: 'warning',
+            confirmButtonText: '确认删除',
+            cancelButtonText: '取消'
+          }
+        )
+      } catch (e) {
+        return
+      }
+      this.credBatchDeleting = true
+      try {
+        const outcome = await settleBatch(rows, (row) => deleteCredential(row.id, workerId))
+        this.$message({
+          message: batchOutcomeText(outcome, { verb: '删除', unit: '条' }),
+          type: outcome.failed ? 'warning' : 'success'
+        })
+      } finally {
+        this.credBatchDeleting = false
+      }
+      await this.loadCredentials()
     },
     /** 凭据类型的展示口径（未知类型按原样显示）。 */
     credKindMeta(kind) {

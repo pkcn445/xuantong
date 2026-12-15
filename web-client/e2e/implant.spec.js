@@ -55,6 +55,29 @@ test.describe('后门生成器', () => {
     await expect(history.getByText('没有匹配的样本')).toBeVisible()
   })
 
+  test('生成历史支持批量删除选中样本', async ({ page }) => {
+    const mock = await openConsole(page)
+    await page.goto('/#/implant')
+    await gotoTab(page, '生成历史')
+    const history = page.getByRole('tabpanel', { name: '生成历史' })
+    await expect(history.getByText('win-x64.exe')).toBeVisible()
+
+    const delBtn = history.getByRole('button', { name: /批量删除/ })
+    await expect(delBtn).toBeDisabled()
+
+    await history.locator('.el-table__body .el-checkbox').first().click()
+    await expect(delBtn).toBeEnabled()
+    await expect(delBtn).toContainText('批量删除(1)')
+
+    await delBtn.click()
+    const dialog = page.locator('.el-message-box')
+    await expect(dialog).toContainText('批量删除确认')
+    await expect(dialog).toContainText('样本')
+    await dialog.getByRole('button', { name: '确认删除' }).click()
+    await expect(page.getByText('已批量删除 1 项')).toBeVisible()
+    expect(mock.requests.some((r) => r.path === '/c2/deltrojan')).toBe(true)
+  })
+
   test('载荷类型先选后生成，底部只有一个生成入口', async ({ page }) => {
     const mock = await openConsole(page)
     await page.goto('/#/implant')

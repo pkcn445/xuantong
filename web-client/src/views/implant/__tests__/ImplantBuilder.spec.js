@@ -175,3 +175,116 @@ describe('ImplantBuilder 页面分页签', () => {
     expect(listTrojans).toHaveBeenCalledWith('f2')
   })
 })
+
+describe('后门生成器生成历史的批量删除', () => {
+  const rows = [trojanView('linux-amd64.bin'), trojanView('win-amd64.exe')]
+
+  beforeEach(() => {
+    listTrojans.mockReset()
+    deleteTrojan.mockReset()
+    serverAddr.mockReset()
+    download.mockReset()
+    builderMenu.mockReset()
+    generatePayload.mockReset()
+    listTrojans.mockResolvedValue(rows)
+    serverAddr.mockResolvedValue({ server_addr: '10.0.0.1', server_port: 443 })
+    builderMenu.mockResolvedValue(menuView)
+    generatePayload.mockResolvedValue({})
+    deleteTrojan.mockResolvedValue({})
+  })
+
+  it('生成历史提供批量删除按钮，随 file:danger 与勾选状态启用', async () => {
+    const readonly = await mountPage(['implant:danger'])
+    await openHistory(readonly)
+    const roBtn = readonly.findAll('button').find((b) => b.text().includes('批量删除'))
+    expect(roBtn, '生成历史缺少批量删除按钮').toBeTruthy()
+    readonly.vm.selection = rows
+    await readonly.vm.$nextTick()
+    expect(roBtn.attributes('disabled')).toBeDefined()
+
+    const w = await mountPage(['implant:danger', 'file:danger'])
+    await openHistory(w)
+    const btn = w.findAll('button').find((b) => b.text().includes('批量删除'))
+    expect(btn.attributes('disabled')).toBeDefined()
+    w.vm.selection = rows
+    await w.vm.$nextTick()
+    expect(btn.attributes('disabled')).toBeUndefined()
+    expect(btn.text()).toContain('批量删除(2)')
+  })
+
+  it('批量删除样本逐条调用 deleteTrojan 并汇总', async () => {
+    const w = await mountPage()
+    await openHistory(w)
+    w.vm.selection = rows
+
+    await w.vm.batchRemoveTrojans()
+
+    expect(w.vm.$confirm).toHaveBeenCalled()
+    expect(deleteTrojan).toHaveBeenCalledTimes(2)
+    expect(deleteTrojan).toHaveBeenNthCalledWith(1, 'linux-amd64.bin', 'f1')
+    expect(deleteTrojan).toHaveBeenNthCalledWith(2, 'win-amd64.exe', 'f1')
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '已批量删除 2 项',
+      type: 'success'
+    }))
+    expect(w.vm.selection).toEqual([])
+  })
+
+  it('单个样本删除失败不中断其余项并汇总失败数', async () => {
+    deleteTrojan.mockRejectedValueOnce(new Error('boom'))
+    const w = await mountPage()
+    await openHistory(w)
+    w.vm.selection = rows
+
+    await w.vm.batchRemoveTrojans()
+
+    expect(deleteTrojan).toHaveBeenCalledTimes(2)
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '已删除 1 项，1 项失败',
+      type: 'warning'
+    }))
+    expect(w.vm.batchDeleting).toBe(false)
+  })
+
+  it('取消确认不删除样本', async () => {
+    const w = await mountPage()
+    await openHistory(w)
+    w.vm.selection = rows
+    w.vm.$confirm = vi.fn(() => Promise.reject(new Error('cancel')))
+
+    await w.vm.batchRemoveTrojans()
+
+    expect(deleteTrojan).not.toHaveBeenCalled()
+    expect(w.vm.selection).toHaveLength(2)
+  })
+
+  it('缺少 file:danger 时不允许批量删除样本', async () => {
+    const w = await mountPage(['implant:danger'])
+    await openHistory(w)
+    w.vm.selection = rows
+
+    await w.vm.batchRemoveTrojans()
+
+    expect(w.vm.$confirm).not.toHaveBeenCalled()
+    expect(deleteTrojan).not.toHaveBeenCalled()
+    expect(w.vm.$message).toHaveBeenCalledWith(expect.objectContaining({
+      message: '没有删除样本的权限',
+      type: 'warning'
+    }))
+  })
+
+  it('过滤或切换文件节点后清空样本勾选', async () => {
+    const w = await mountPage()
+    await openHistory(w)
+    w.vm.selection = rows
+    w.vm.keyword = 'win'
+    await w.vm.$nextTick()
+    expect(w.vm.selection).toEqual([])
+
+    w.vm.selection = rows
+    w.vm.form.fileworkerId = 'f2'
+    await w.vm.onFileworkerChange()
+    await flush(w)
+    expect(w.vm.selection).toEqual([])
+  })
+})
