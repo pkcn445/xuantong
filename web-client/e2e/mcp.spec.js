@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openConsole } from './support/console.js'
-import { observerUser } from './fixtures/index.js'
+import { observerUser, mcpStats } from './fixtures/index.js'
 
 // 页面改成标签页组织：定位内容前先切到对应页签（懒加载页签未激活时不在 DOM 里）。
 async function gotoTab(page, name) {
@@ -121,5 +121,38 @@ test.describe('MCP 服务管理', () => {
     expect(await page.getByRole('button', { name: '添加' }).count()).toBe(0)
     // 内置清单仍然可读。
     await expect(page.getByText('递归删除（rm -r/-f）')).toBeVisible()
+  })
+
+  test('按工具明细条数很多时在表格内部滚动，不撑长页面', async ({ page }) => {
+    // 工具数会随版本增长（实际过百条），明细表必须限高滚动。
+    const ops = Array.from({ length: 80 }, (_, i) => ({
+      op_id: `host.op.${i}`,
+      total: 100 - i,
+      success: 90 - i,
+      failure: 1,
+      intercept: 0
+    }))
+    await openConsole(page, {
+      overrides: {
+        '/mcp/stats': () => ({
+          code: 200,
+          message: 'ok',
+          data: { ...mcpStats, ops }
+        })
+      }
+    })
+    await page.goto('/#/mcp')
+
+    const wrap = page.locator('.call-stat-body .el-table__body-wrapper .el-scrollbar__wrap').first()
+    await expect(wrap).toBeVisible()
+    // 表体自身出滚动条：内容远高于可视区域，可视高度仍被限制在趋势图同高附近。
+    const metrics = await wrap.evaluate((el) => ({
+      scroll: el.scrollHeight,
+      client: el.clientHeight
+    }))
+    expect(metrics.scroll).toBeGreaterThan(metrics.client + 50)
+    // 面板高度不被 80 行明细撑开（图表 250 + 标题/间距，远小于明细行的总高）。
+    const panel = await page.locator('.call-stat-body').first().evaluate((el) => el.getBoundingClientRect().height)
+    expect(panel).toBeLessThan(420)
   })
 })

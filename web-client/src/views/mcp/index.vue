@@ -140,7 +140,7 @@
             <div class="grid grid-12 call-stat-body">
               <div class="span-8">
                 <div class="cap">按天调用趋势（缺失日期补 0）</div>
-                <base-chart :option="callTrendOption" :height="isMobile ? '200px' : '250px'" />
+                <base-chart :option="callTrendOption" :height="detailPaneHeight" />
               </div>
               <div class="span-4">
                 <div class="cap">按工具调用明细</div>
@@ -150,6 +150,7 @@
                   :data="callStats.ops"
                   size="small"
                   style="width: 100%"
+                  :max-height="detailPaneHeight"
                   empty-text="暂无调用记录"
                 >
                   <el-table-column label="操作" min-width="120">
@@ -168,7 +169,7 @@
                   </el-table-column>
                 </el-table>
 
-                <div v-else class="card-list">
+                <div v-else class="card-list ops-scroll" :style="{ maxHeight: detailPaneHeight }">
                   <div v-for="row in callStats.ops" :key="row.opId" class="mcp-card">
                     <div class="card-head">
                       <span class="mono ellipsis">{{ row.opId }}</span>
@@ -648,6 +649,11 @@ export default {
       const p = (n) => String(n).padStart(2, '0')
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
     },
+    // detailPaneHeight 按工具调用明细表的最大高度：与左侧趋势图同高，
+    // 工具条数再多也只在表体内部滚动，不把整个面板和页面拉长。
+    detailPaneHeight() {
+      return this.isMobile ? '200px' : '250px'
+    },
     callTrendOption() {
       const trend = this.callStats.trend || { days: [], success: [], failure: [], intercept: [] }
       return {
@@ -1101,6 +1107,10 @@ export default {
   font-size: 11.5px;
   color: var(--c2-text-3);
   margin-bottom: 8px;
+}
+/* 工具明细表在表体内部滚动（高度由 detailPaneHeight 与左侧趋势图对齐），窄屏卡片列表同理 */
+.ops-scroll {
+  overflow-y: auto;
 }
 @media (max-width: 1400px) {
   .call-stat-grid {

@@ -18,7 +18,7 @@ export default {
     fill: { type: Boolean, default: false }
   },
   data() {
-    return { chart: null, resizeTimer: null }
+    return { chart: null, resizeTimer: null, observer: null, lastSize: { w: 0, h: 0 } }
   },
   watch: {
     option: {
@@ -38,20 +38,45 @@ export default {
   mounted() {
     this.createChart()
     window.addEventListener('resize', this.scheduleRebuild)
+    // 容器自身尺寸变化也要重建：fill 模式的图表高度由父容器弹性决定，
+    // 首屏时异步数据还没回来、面板较矮，等数据到达把面板撑高后画布会停在
+    // 初始尺寸，下方留一片空白（只监听 window resize 抓不到这种情况）。
+    this.observeContainer()
   },
   beforeUnmount() {
     if (this.resizeTimer) clearTimeout(this.resizeTimer)
     window.removeEventListener('resize', this.scheduleRebuild)
+    if (this.observer) {
+      this.observer.disconnect()
+      this.observer = null
+    }
     if (this.chart) this.chart.dispose()
   },
   methods: {
     createChart() {
       this.chart = echarts.init(this.$refs.el)
+      this.lastSize = this.containerSize()
       // 点击事件透出给使用方（关系图要按节点跳转）。
       this.chart.on('click', (params) => {
         this.$emit('node-click', params)
       })
       this.render()
+    },
+    containerSize() {
+      const el = this.$refs.el
+      if (!el) return { w: 0, h: 0 }
+      return { w: Math.round(el.clientWidth), h: Math.round(el.clientHeight) }
+    },
+    observeContainer() {
+      if (typeof ResizeObserver === 'undefined' || !this.$refs.el) return
+      this.observer = new ResizeObserver(() => {
+        const size = this.containerSize()
+        // 忽略亚像素抖动，避免自己触发的重排把重建打成死循环。
+        if (Math.abs(size.w - this.lastSize.w) < 1 && Math.abs(size.h - this.lastSize.h) < 1) return
+        this.lastSize = size
+        this.scheduleRebuild()
+      })
+      this.observer.observe(this.$refs.el)
     },
     render() {
       if (this.chart && this.option) this.chart.setOption(this.option, true)

@@ -231,3 +231,40 @@ describe('McpManage 危险命令模式清单', () => {
     expect(listMcpDangerPatterns).toHaveBeenCalled()
   })
 })
+
+describe('McpManage 调用统计', () => {
+  beforeEach(() => {
+    listMcpDangerPatterns.mockReset()
+    listMcpBuiltinPatterns.mockReset()
+    getMcpStatus.mockReset()
+    getMcpCallStats.mockReset()
+    listMcpDangerPatterns.mockResolvedValue(dangerView)
+    listMcpBuiltinPatterns.mockResolvedValue({ builtin: dangerView.builtin, builtin_count: 36 })
+    getMcpStatus.mockResolvedValue(statusView)
+    getMcpCallStats.mockResolvedValue({
+      total: 120, success: 100, failure: 12, intercept: 8, successRate: 89.3,
+      today: { total: 9, success: 7, failure: 1, intercept: 1 },
+      trend: { days: ['11-11', '11-12'], success: [1, 2], failure: [0, 1], intercept: [0, 0] },
+      ops: [
+        { opId: 'host.cmd', total: 60, success: 52, failure: 5, intercept: 3 },
+        { opId: 'host.file.list', total: 40, success: 38, failure: 2, intercept: 0 }
+      ]
+    })
+  })
+
+  // 工具条数会随版本增长（几十上百条），明细表必须限高在表体内滚动，
+  // 否则整个概览面板被撑长、趋势图被拉走。
+  it('按工具明细表限高，与趋势图同高并在表体内滚动', async () => {
+    const wrapper = await mountPage()
+    const chart = wrapper.find('.call-stat-body .base-chart')
+    expect(chart.exists()).toBe(true)
+    // 图表高度与表格 max-height 取自同一个计算属性，保证左右对齐。
+    expect(chart.attributes('style')).toContain('height: 250px')
+
+    const table = wrapper.find('.call-stat-body .el-table')
+    expect(table.exists()).toBe(true)
+    // el-table 有限高（max-height）时才会给表体加滚动容器。
+    expect(table.classes()).toContain('el-table--fluid-height')
+    expect(wrapper.vm.detailPaneHeight).toBe('250px')
+  })
+})

@@ -56,4 +56,45 @@ describe('BaseChart', () => {
     vi.useRealTimers()
     wrapper.unmount()
   })
+
+  // fill 模式的图表高度由父容器弹性决定：首屏数据未到时容器较矮，数据到达后
+  // 容器变高，画布必须跟着长高，否则下方留白（只监听 window resize 抓不到）。
+  it('容器自身尺寸变化时重建实例，尺寸不变则不重建', () => {
+    vi.useFakeTimers()
+    const observers = []
+    const original = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(cb) {
+        this.cb = cb
+        observers.push(this)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+
+    const wrapper = mount(BaseChart, { props: { option: { series: [] }, fill: true } })
+    const el = wrapper.element
+    expect(observers.length).toBe(1)
+
+    // 容器被内容撑高（高度 0 -> 300）：触发重建。
+    let h = 0
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => h })
+    Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 800 })
+    expect(chartMock.dispose).not.toHaveBeenCalled()
+    h = 300
+    observers[0].cb()
+    vi.advanceTimersByTime(300)
+    expect(chartMock.dispose).toHaveBeenCalledTimes(1)
+    expect(initMock).toHaveBeenCalledTimes(2)
+
+    // 尺寸没变（亚像素抖动）：不应再重建，避免自己触发自己形成死循环。
+    observers[0].cb()
+    vi.advanceTimersByTime(300)
+    expect(chartMock.dispose).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+    globalThis.ResizeObserver = original
+    vi.useRealTimers()
+  })
 })
